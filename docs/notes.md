@@ -1,5 +1,11 @@
 # 开发记录
 
+## 新检索接入后的单图实测（2026-11-29）
+
+用户只要求重测一张，选图11.86（2379318b），沿用现有私有模型配置及原输入，LuaDraw3.7/Responses/gpt-6.1-sol，输出新session-publications-20261129。已重建限流测试入口，使用正式公开doclibb8c049a与配对配置。主线唯一模型job c525退出0，正常submit一次；最终重叠59.563857%、尺寸偏差9.959388%，accepted_as_is=false、uncertain=false、warnings=[]。上一轮同图67.957350%/5.961875%，这次未改善绘图匹配，保留全部旧结果。图11.87仅被模型作为上下文查看，没有启动绘图任务。
+
+实际28工具调用含7次document_search（3search/3read/1frequent），5回执带text_match源码行/PDF页双定位；例如Dlabel3d源码L410–483对应PDF101，球体选项L517–562对应PDF102/103。初始综合query仍有PDF主结果加源码链接，不能称每次query都source优先；只在查询内容能由源码保留时归并。一次compile失败由模型修改后恢复，后续3compile成功；1次请求触发API429，限流入口90s退避后成功。最终成图实际查看，PDF单页18矢量对象/0位图；submitted.tex单独复制到隔离输入目录用正式CLI/LuaLaTeX重编成功，无额外模型。864个旧会话与vendor文件哈希不变；全部图稿/日志/证据仅忽略runs及build/single-figure-test-20261129，不改配置/核心、未推送。
+
 ## PDF与源码重复归并及双位置（2026-11-29）
 
 用户明确要求同一内容在PDF/TeX中只显示一条，并能对应源码行与PDF页。通用实现放doc-library（本地b8c049a，含前置扫描修复9147b7a），Source.publications显式配对同一出版物的pdf/sourceglobs；倒排长token连续片段、全配对来源唯一性及足够PDF块覆盖建立method:text_match，非SyncTeX。混合search先归并再分页/预算，source正文为主、related附物理页及可选bbox；显式PDFread/view仍PDF主结果并回链源码，多页逐页保留，不因常见API名强配。不完整加载有警告时停用关联；PDF独有的查询词仍保留，归并保留较高相关性，实际source段计频一次，关联不持久化；被动frequent不为此额外提取PDF。宿主related展示仅JSON可选字段兼容，查询21字段不扩充。
