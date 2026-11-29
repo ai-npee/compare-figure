@@ -6,6 +6,9 @@ sources:
       - vendor/asymptote-3.16/**
       - knowledge/asymptote/**/*.md
     notes_dir: knowledge/asymptote
+    publications:
+      - pdf: vendor/asymptote-3.16/doc/asymptote.pdf
+        sources: [vendor/asymptote-3.16/doc/asymptote.texi]
     exclude: [.git/**, build/**, runs/**, dist/**, .deps/**, dev/**, go/**, scripts/**]
 output:
   version: 2

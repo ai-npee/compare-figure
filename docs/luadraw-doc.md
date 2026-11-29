@@ -28,6 +28,21 @@
 
 配置和参考原文一起随源码 Skill 导出，安装包也可检索、精读这些经验；不是只在仓库里的链接。
 
+## PDF、TeX 与源码结果的关系
+
+同一份手册的 PDF 和源码可在来源 YAML 的 `publications` 中声明配对。默认混合搜索中，具有可靠文本证据的重复内容归成一条：优先返回源码正文、实际文件路径和行号，通过 `related` 附对应 PDF 的物理页；模型文字回执也显示该关联位置。跨页内容可关联多页。没有配对或证据不足的内容保持独立，英法文及不同版本分别处理，不凭相同 API 名强行去重。PDF通过 Poppler `pdftotext -bbox-layout` 提取文字和位置；源码直接按 UTF-8 读取，不执行或编译手册。
+
+关联带 `method:"text_match"`，表示文本证据对应，不冒充同次编译的 SyncTeX 精确映射。主结果的源码位置用于按行 `read`；将关联位置的 source、doc、page 传给 `read/view` 就能读PDF或看图。显式指定 PDF 读页／查看仍以PDF为主，并可附源码行；不会把 PDF 物理页码当成源码行号。默认不输出关联 bbox，`include_bbox:true` 时提供可用百分比区域。
+
+搜索仍按关键词段落评分，默认 `any`，不是向量语义检索。归并先于分页和正文预算，同一内容的 PDF 表示不另占结果名额。搜索摘要压缩空白且可能截断；检查参数／复制代码时，应按主结果真实源路径 `read` 精读，保留原换行和代码符号。需要理解图示、公式与排版时再使用关联位置 `view` PDF。
+
+```json
+{"mode":"read","source":"luadraw","doc":"vendor/luadraw-3.7/luadraw/doc/src/body-en/luadraw-doc3d-en-section-8-More-Advanced-Examples.tex","start_line":156,"end_line":210,"max_chars":8000}
+{"mode":"grep","source":"luadraw","doc":"vendor/luadraw-3.7/luadraw/files/luadraw_graph3d.lua","query":"Dsphere|viewdir|Dfacet","regex":true,"max_chars":4500}
+```
+
+模型工具保持21个按需字段，未暴露独立库的 `kinds/extensions`；模型可用 `doc` 限定 `vendor/luadraw-3.7/luadraw/doc/src/body-en` 等实际目录，避免该次搜索进入 PDF。外部独立 doc-library API／CLI 另可用 `kinds:["source"]` 或 `extensions:[".tex",".lua"]` 做格式筛选。不能将这些未公开字段直接加进模型调用。
+
 ## 共享经验维护
 
 新增独立 `document_note` 工具，委托 doc-library 的 `Note` API；支持 create/list/read/update/delete/restore。模型可维护同一经验目录内任何贡献者的文档；更新和删除需先读取并提交最新 revision，删除归档可恢复。经验保存在 Skill 内 knowledge/luadraw、knowledge/asymptote，归入对应原来源；保存不会增加频次，新增/修订/删除在后续检索中生效。官方目录只读，运行经验不随源码 Skill 导出。查询工具仍是 21 个可选参数，经验工具另有 8 个按需参数，完整示例与版本冲突处理见[共享经验说明](experience-notes.md)。

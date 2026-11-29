@@ -8,6 +8,11 @@ sources:
       - docs/luadraw-surface-rendering.md
       - knowledge/luadraw/**/*.md
     notes_dir: knowledge/luadraw
+    publications:
+      - pdf: vendor/luadraw-3.7/luadraw/doc/luadraw-doc-en.pdf
+        sources: [vendor/luadraw-3.7/luadraw/doc/src/body-en/**/*.tex]
+      - pdf: vendor/luadraw-3.7/luadraw/doc/luadraw-doc-fr.pdf
+        sources: [vendor/luadraw-3.7/luadraw/doc/src/body-fr/**/*.tex]
     # 跳过无关项目目录的遍历；可检索范围仍由上面声明的 include 限定。
     exclude: [.git/**, build/**, runs/**, dist/**, .deps/**, dev/**, go/**, scripts/**]
 output:

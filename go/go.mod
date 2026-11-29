@@ -8,4 +8,4 @@ require (
 	gopkg.in/yaml.v3 v3.0.1
 )
 
-replace doc-library => github.com/LingNc/doc-library v0.0.0-20261128105755-232d27c81bf4
+replace doc-library => github.com/LingNc/doc-library v0.0.0-20261129031546-b8c049afb1e0

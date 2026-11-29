@@ -4,6 +4,8 @@ github.com/LingNc/doc-library v0.0.0-20261127125450-ce677c8064e7 h1:6+UTwloPOzN5
 github.com/LingNc/doc-library v0.0.0-20261127125450-ce677c8064e7/go.mod h1:tNym5EEyS7VPIEocy3FBPgfv/Zu4l/0sTw5uJEltFZw=
 github.com/LingNc/doc-library v0.0.0-20261128105755-232d27c81bf4 h1:EImOnQ+OX26aeSR8edflesY/qEOw3XOWDoBOihtFvWM=
 github.com/LingNc/doc-library v0.0.0-20261128105755-232d27c81bf4/go.mod h1:tNym5EEyS7VPIEocy3FBPgfv/Zu4l/0sTw5uJEltFZw=
+github.com/LingNc/doc-library v0.0.0-20261129031546-b8c049afb1e0 h1:G6aAlyRWcspqctl9v+95vUhYU06MJNTZV9a3QJXKeZw=
+github.com/LingNc/doc-library v0.0.0-20261129031546-b8c049afb1e0/go.mod h1:tNym5EEyS7VPIEocy3FBPgfv/Zu4l/0sTw5uJEltFZw=
 golang.org/x/image v0.39.0 h1:skVYidAEVKgn8lZ602XO75asgXBgLj9G/FE3RbuPFww=
 golang.org/x/image v0.39.0/go.mod h1:sIbmppfU+xFLPIG0FoVUTvyBMmgng1/XAMhQ2ft0hpA=
 gopkg.in/yaml.v3 v3.0.1 h1:fxVm/GzAzEWqLHuvctI91KS9hhNmmWOoWu0XTYJS7CA=

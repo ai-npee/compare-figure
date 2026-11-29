@@ -17,7 +17,7 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-const DependencyRevision = "232d27c81bf4d720655b69e853531f2293f513a9"
+const DependencyRevision = "b8c049afb1e02f8e38a7ac7f6feceee2afdc6dec"
 
 type OutputSettings = doclibrary.OutputSettings
 

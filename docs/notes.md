@@ -1,5 +1,26 @@
 # 开发记录
 
+## PDF与源码重复归并及双位置（2026-11-29）
+
+用户明确要求同一内容在PDF/TeX中只显示一条，并能对应源码行与PDF页。通用实现放doc-library（本地b8c049a，含前置扫描修复9147b7a），Source.publications显式配对同一出版物的pdf/sourceglobs；倒排长token连续片段、全配对来源唯一性及足够PDF块覆盖建立method:text_match，非SyncTeX。混合search先归并再分页/预算，source正文为主、related附物理页及可选bbox；显式PDFread/view仍PDF主结果并回链源码，多页逐页保留，不因常见API名强配。不完整加载有警告时停用关联；PDF独有的查询词仍保留，归并保留较高相关性，实际source段计频一次，关联不持久化；被动frequent不为此额外提取PDF。宿主related展示仅JSON可选字段兼容，查询21字段不扩充。
+
+最终core全仓test/vet、核心race、CLIbuild与diffcheck通过。宿主本地临时modfile最终documents23.451s/app120.219s/distribution2.040s/runner245.906s及全仓vet通过；实际LuaDraw八例通过：原query前五均source附8个PDF位置；Dandelin源码156–210↔物理156，说明212–224↔157，法文代码跨150/151；PDFscope主类型、bbox开关、limit1分页均保持。view157实际图已看（图43与说明同页），source-first搜索附图bboxoff/on同983×1354，关闭metadata不丢render。匿名PDF套件验证归并/计频/修改失效/PDF独有词/同文复制歧义/noPoppler源码；单元补globbasename、literalprefix过滤、多个source反查、最大score、quota不完整、v1/v2位置投影。首次host因隔离资源缺SKILL标识而失败已补fixture；首次core PDF反查无related暴露首章节提前return，修复聚合后实际重跑通过，不掩盖失败。
+
+独立源码包导出735项原始SHA/size已核验，候选包使用3份新YAML及固定远程模块路径（不放本机replace），先用本地文件模块代理验证未发布固定提交；该候选代理检查不等于GitHub/sumdb已发布。随后用户明确允许推送并完成接入，doclib9147b7a/b8c049a已推现有origin/main并确认远端；正式固定v0.0.0-20261129031546-b8c049afb1e0，go.sum记录公开下载h1:G6aAlyRWcspqctl9v+95vUhYU06MJNTZV9a3QJXKeZw=，默认sum.golang.org实际校验成功（lookup72456642）。53模块文件与Git逐字一致；前期gitarchive候选ZIP因归档结构不同h1不同但所有53文件内容相同，正式只用公开模块h1。三来源YAML配对已启用并生产重建，正式documents40.460s/app113.525s/distribution0.284s及全仓vet通过；实际生产与独立正式源码包双向read/search/Asyread全部通过，正式735项清单和配置校验、离线独立build成功。未推宿主、未打标签/Release。653vendor SHA不变，无会话改写或绘图模型重跑，所有临时配置/程序/缓存/预览仅忽略build/publication-integration-20261129。
+
+## 混合文档检索机制与扫描竞态（2026-11-29）
+
+按用户要求直接核对马同学图11.86新会话：session.jsonl16/17为2026-11-28 21:55:39对luadraw_graph3d.lua的grep请求，失败路径却是根目录.AGENTS.md.*.tmpdir。图11.87无相同报错。根因是doc-library在过滤具体doc前从整个source root遍历目录，遇到并发消失的临时目录直接传播ENOENT，并非TeX/Lua不支持。独立库新增walkScoped限制范围并仅容忍子项ErrNotExist，root失效、权限及I/O错误保留，原allowlist/符号链接/缓存身份不变。核心回归/race/vet及全仓test/vet/CLIbuild通过；宿主仅临时modfile接入documents24.514s/app93.039s及vet/build通过。正式go.mod仍固定公开232d27c，此次源码修复未推送、未改变正式依赖或生产CLI；修复联调程序在build/query-mechanics-20261129。
+
+现有正式程序和修复联调版的原grep、TeX156–210源码read、PDF125页read及原query混合search均成功：35grep行、单段55行源码、PDF19块、两TeX(score4)+三PDF(score3)。源码原文保留x*x及(a+5)*L符号，摘要只压缩空白。证据build/query-mechanics-20261129及patched子目录。README/检索说明补充：PDF由Poppler bbox-layout提取文字和物理页位置，源码直接UTF-8读取；关键词评分非embedding，无PDF/源码优先，同分按路径等排序；去重仅同文档同位置，无跨PDF/TeX及英法文对应关系，不存在预埋SyncTeX。模型仍21按需字段，用doc目录可限定源码；独立API/CLI还支持kinds/extensions。用户子代理偏好Luna或Atria，本轮Luna修复，主线核验；未重跑绘图/修改历史会话和固定vendor。
+
+## 两图归档旧会话后全新重绘（2026-11-28）
+
+用户明确要求11.86/11.87两旧session改名session-1并重画。主线核查两目标未存在后精确重命名，旧60/50文件SHA逐字不变；新session不复制旧checkpoint，原模型gpt-6.1-sol/Responses/私有配置/输入保持，当前12工具包含document_note，沿用串行请求限流。两新run均exit0/ok/submitted/api_contactedtrue，LuaDraw3.7/LuaLaTeX，各正常一次submit且accepted_as_is=false、uncertain=false、warnings=[]。新重叠分别67.957350%/65.135599%，尺寸偏差5.961875%/5.971449%；并非两者都优于旧版本，旧分数只属于session-1。
+
+新PDF/内嵌Lua的独立TeX/Lua均已交付，两实际运行预览均查看。第一PDF经结构检查为21vector/0bitmap，单独复制TeX到隔离输入目录后无模型重编通过。第二额外隔离重编和结构统计最初因命令服务ENOSPC未执行；2026-11-29用户告知空间恢复后已补齐：第二TeX单独复制到隔离目录，由正式CLI/LuaLaTeX无模型重编成功（exit0），最终PDF单页/126vector/0bitmap，直接从PDF渲染的预览已实际查看；两旧session-1共110文件SHA再次完全一致。旧会话、原书及固定vendor内容未改。全部产物和私有日志仅runs/build，未推送运行数据。
+
+
 ## 共享经验文档由doc-library管理
 
 用户授权模型保存可复用经验，并可查看和修订所有贡献者的文档、删除过时或错误方法。通用能力落在doc-library：Source.notes_dir显式授权源根内Markdown，Library.Note与CLI note提供create/list/read/update/delete/restore，原只读Request/schema不扩充。SHA revision在修改/删除/恢复时校验，来源目录锁跨进程/不同缓存目录生效，原子替换保留硬链接原件，历史和删除墓碑留在不参与检索的.history；可恢复删除不等于物理擦除缓存。保存不加频，后续查询扫描变化，旧频次按内容校验隐藏。
@@ -122,7 +143,9 @@ Asymptote官方CTAN3.16资料固定vendor/asymptote-3.16，原发行ZIP36765144�
 
 源码导出接入GitHub Actions：普通更新/PR测试和校验，版本标签与VERSION一致才可发布ZIP/SHA；CI构建的本机导出工具不进分发包，维持source-only，真实配置/缓存/转录/私有数据不入包。仅在本地准备工作流及发布说明，未经明确指令不推送、不创建远端标签或Release；本地验证与远端执行结果分开记录。本地验证通过：README/详细文档相对链接与首页信息顺序、两个workflow的YAML解析、所有嵌入Bash与Node语法、Go全模块test/vet、viewer和导出参数测试；实际307文件源码ZIP校验和、解压manifest逐文件哈希、版本一致性、排除规则、独立构建及LuaDraw资源list验证通过。此外主线直接从最终YAML读取并执行完整“Export and validate source Skill”步骤，307文件解压校验、VERSION/SKILL/manifest一致、包内构建和资源检索全部通过，持久日志build/ci-validation/export-step.log。远端Actions/Ubuntu安装步骤尚未执行，没有推送、tag或Release。该次仅说明与CI配置，运行功能版本保持0.2.2，PDF源码精确映射继续暂缓。
 
-## 后续计划：PDF页面／区域到TeX源码映射（暂缓）
+## 后续计划：PDF页面／区域到TeX源码映射（历史暂缓）
+
+2026-11-29补充：用户已进一步要求实际实现“同一内容只显示一条，源码与PDF页码对应”。当前实施通用 `publications` 配对和明确标记 `text_match` 的内容关联，以下精确 SyncTeX 方案仍保留为另一种定位精度，不将文本关联冒称同次编译映射。
 
 用户已确认先加入计划，目前没有必要实现。当前继续使用PDF文字/图片查看、grep定位和源码按行read，不新增运行依赖、不重编官方手册、不改固定vendor或现有工具接口。
 

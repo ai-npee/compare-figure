@@ -27,7 +27,7 @@ func (d *Docs) Definition() map[string]any {
 	props["source"].(map[string]any)["description"] = "Exact configured reference source ID. Bundled IDs are luadraw (official resources and configured project references) and asymptote. Omit source to search the active mode's collections; choose a source only to narrow the library. For read/view use the exact returned source ID and relative doc path."
 	props["sources"].(map[string]any)["description"] = "Exact configured source IDs, mutually exclusive with source. Select multiple collections explicitly; omitting both selectors uses all sources configured for the backend. No source aliases or implicit expansion."
 	props["doc"].(map[string]any)["description"] = "Exact source-root-relative file for read/view, directory for list/grep/find. list doc=\".\" lists root files and subdirectories (directory paths end in /); requests have no persistent current directory. Discover unknown paths with find before read; e.g. Asymptote manual is vendor/asymptote-3.16/doc/asymptote.texi in the bundled configuration. Use the returned path rather than assuming a root."
-	return map[string]any{"type": "function", "function": map[string]any{"name": "document_search", "strict": false, "description": "Search/read/navigate local references. Supply only arguments needed for this call; omit unused options, empty strings and default-filled objects. Search returns text with source/document/page provenance; include_bbox optionally requests percentage locations. PDF coordinates do not map to TeX source lines.", "parameters": schema}}
+	return map[string]any{"type": "function", "function": map[string]any{"name": "document_search", "strict": false, "description": "Search/read/navigate local references. Supply only arguments needed for this call; omit unused options, empty strings and default-filled objects. Search returns text with source/document/page provenance. Configured publication pairs can combine duplicate PDF/source content into a source-first result with related PDF physical pages, or attach related source lines to a requested PDF. Use the returned locations for read/view; text_match associations are not exact compiler source maps. include_bbox optionally requests available percentage locations.", "parameters": schema}}
 }
 
 func decodeRequest(args map[string]any, outdir string) (Request, error) {
@@ -174,7 +174,7 @@ func (d *Docs) ExecuteResponse(ctx context.Context, args map[string]any, outdir 
 		return nil, err
 	}
 	if response.Version == doclibrary.Version {
-		result["provenance"] = map[string]any{"dependency": "doc-library", "revision": DependencyRevision, "coordinates": "PDF physical page and top-left bbox; source lines are text-file lines, not PDF-to-TeX mapping"}
+		result["provenance"] = map[string]any{"dependency": "doc-library", "revision": DependencyRevision, "coordinates": "PDF physical page and top-left bbox; source lines are text-file lines; related text_match locations are textual correspondences, not exact compiler source maps"}
 	}
 	return result, nil
 }
@@ -196,6 +196,7 @@ func formatResponse(response Response) string {
 			b := *result.BBoxPct
 			where += fmt.Sprintf("\nbbox_pct=[%.2f,%.2f,%.2f,%.2f]", b[0], b[1], b[2], b[3])
 		}
+		where = withRelatedLocations(where, result)
 		text := result.Text
 		if response.Mode == "read" && result.Kind == "source" {
 			lines := strings.Split(text, "\n")
