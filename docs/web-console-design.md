@@ -42,6 +42,9 @@ pi-go 只作为会话编排候选，不直接替换现有 `session`/`runner` 核
 - 浏览器端持久化事件和导出选择由 Web 层负责，pi-go 不获得密钥或任意文件权限；
 - pi-go 适配失败或路由不可用时，退回现有 Go session，不改变生产绘图算法；
 - 评估结论：pi-go 当前不立即加入正式 `go.mod`，也不作为浏览器会话存储或远程能力端。浏览器 IndexedDB/OPFS 才是多端会话正式存储；现有 Go `session`/`runner` 继续保证 JSONL、checkpoint、接受态无密钥恢复。未来若需要，只在本地 Go helper 的 agent-loop adapter 做独立 POC，外部库不得直接写生产 JSONL；POC 需用 mock provider 和固定 SSE fixture 验证三协议、取消、工具批次、中断恢复和旧会话兼容。
+- Android 第一版已确定：本地会话与控制界面，重型编译能力暂通过用户显式选择的远程执行端提供；不要求本地全离线 Lua/TeX 工具链。
+- pi-go 候选已指定为 `OrdalieTech/pigo`，但不立即接入。先按仓库已有静态评估结论保留现有 Go session；若未来 POC，仅做 loop adapter 离线影子验证，不替换浏览器会话存储、生产 Transcript、runner 或 accepted recovery。
+- 基线版本策略已确定：当前仅本地准备，不推送 `v0.3.1` 标签；Web 功能完成并有正式发布授权后再决定版本号和 Release。
 
 ## 2. 后端边界
 
