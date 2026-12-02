@@ -16,7 +16,7 @@
 
 - Vue 3 + TypeScript + Vite 响应式界面。
 - 浏览器端保存会话、交互历史、任务元数据、用户配置和导出选择；IndexedDB 保存结构化状态，大文件/图片使用浏览器文件句柄或用户选择的目录，不默认上传。
-- AI API 默认从用户浏览器/本地 Go helper 发起；API 地址、模型和密钥只保存在用户侧配置，界面明确显示当前请求位置。
+- 推荐默认由本地 Go helper 代理 AI API：浏览器不直接接触 API key，避免 CORS、双 loop 和双重计费；“浏览器直连模型”只作为用户显式开启的高级模式，并在界面标出密钥/CORS风险。
 - Go helper 复用 `runner.Run`、`drawing.Harness`、`ProcessRequest` 和 `session`，负责本地文件、编译、比较、文档操作及必要的模型请求代理。浏览器也可在纯 API 模式直接调用用户配置的模型端点，但需处理 CORS/密钥暴露提示。
 - 任务：拖入原图、Markdown/HTML/CSV 导入与发现、候选图选择、drawing mode/API 设置、任务列表、取消/恢复、会话消息插入、工具交互、比较结果和差异图查看。
 - 传输：本地 HTTP JSON + SSE；先推送完整消息、工具完成、状态、指标和交付事件。逐 token 转发另列后续工作，因为当前 Client 会完整读取响应后再解析 SSE。
@@ -41,7 +41,7 @@ pi-go 只作为会话编排候选，不直接替换现有 `session`/`runner` 核
 - 保留 `run.json`、`session.jsonl`、`result.json` 的恢复和接受态规则，避免历史会话被重写；
 - 浏览器端持久化事件和导出选择由 Web 层负责，pi-go 不获得密钥或任意文件权限；
 - pi-go 适配失败或路由不可用时，退回现有 Go session，不改变生产绘图算法；
-- 只有在恢复、工具批次、媒体、取消和三协议兼容性通过 POC 后，才考虑替换编排层。
+- 评估结论：pi-go 当前不立即加入正式 `go.mod`，也不作为浏览器会话存储或远程能力端。浏览器 IndexedDB/OPFS 才是多端会话正式存储；现有 Go `session`/`runner` 继续保证 JSONL、checkpoint、接受态无密钥恢复。未来若需要，只在本地 Go helper 的 agent-loop adapter 做独立 POC，外部库不得直接写生产 JSONL；POC 需用 mock provider 和固定 SSE fixture 验证三协议、取消、工具批次、中断恢复和旧会话兼容。
 
 ## 2. 后端边界
 
