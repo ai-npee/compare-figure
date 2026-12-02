@@ -44,7 +44,8 @@ pi-go 只作为会话编排候选，不直接替换现有 `session`/`runner` 核
 - 评估结论：pi-go 当前不立即加入正式 `go.mod`，也不作为浏览器会话存储或远程能力端。浏览器 IndexedDB/OPFS 才是多端会话正式存储；现有 Go `session`/`runner` 继续保证 JSONL、checkpoint、接受态无密钥恢复。未来若需要，只在本地 Go helper 的 agent-loop adapter 做独立 POC，外部库不得直接写生产 JSONL；POC 需用 mock provider 和固定 SSE fixture 验证三协议、取消、工具批次、中断恢复和旧会话兼容。
 - Android 第一版已确定：本地会话与控制界面，重型编译能力暂通过用户显式选择的远程执行端提供；不要求本地全离线 Lua/TeX 工具链。
 - pi-go 候选已指定为 `OrdalieTech/pigo`，但不立即接入。先按仓库已有静态评估结论保留现有 Go session；若未来 POC，仅做 loop adapter 离线影子验证，不替换浏览器会话存储、生产 Transcript、runner 或 accepted recovery。
-- 基线版本策略已确定：当前仅本地准备，不推送 `v0.3.1` 标签；Web 功能完成并有正式发布授权后再决定版本号和 Release。
+- 模型配置默认由网页表单交给本机 Go helper 保存到用户本地配置文件（权限受限）；也支持“仅本次运行、不落盘”。用户不需要手动编辑文件，但文件仍可备份/迁移。浏览器直连模型保留为高级模式，并明确 CORS 与前端密钥风险。
+- 服务器模式按个人/可信环境设计，不引入复杂账号体系：每个浏览器自行保存 API 配置并发起模型请求，服务器不保存 API key、不运行完整模型会话；服务器只承担用户明确提交的 docs/compile/compare 等能力。匿名访问仍使用短期 capability token、workspace/artifact ID、来源根限制和资源配额，不能视为公共不可信多租户沙箱。
 
 ## 2. 后端边界
 
