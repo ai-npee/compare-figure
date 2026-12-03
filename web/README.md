@@ -70,11 +70,12 @@ Open the exact `ui_url` printed at startup and paste the startup access token
 into the connection settings. Leave the helper address empty for same-origin API
 requests. You do not need a separate Vite server for this mode.
 
-Only the built `index.html` and approved single-level `assets/` files are served;
-source directories, configuration files and directory listings are rejected.
-The UI is public on the loopback listener, while every API request still needs
-Bearer authentication. Do not put the token into the URL. Restart the helper
-after rebuilding the UI. Omitting `--web-root` keeps the API-only behavior.
+The helper defaults to the loopback address `127.0.0.1`. An explicit wildcard
+such as `--listen 0.0.0.0:8090` is also supported for LAN access; startup prints
+a prominent network exposure warning. The helper provides local runner
+execution and model configuration, so use a trusted network and firewall, and
+do not expose it directly to the public internet. The browser must open the
+exact startup `ui_url` host because Host/Origin checks remain enabled.
 
 ### Store location
 

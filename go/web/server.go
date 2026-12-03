@@ -78,8 +78,9 @@ type Server struct {
 // be delivered to the local client out-of-band, never in an API response.
 func New(opts Options) (*Server, error) {
 	u, err := url.Parse(opts.Origin)
-	if err != nil || u.Scheme != "http" || u.User != nil || u.Path != "" || u.RawQuery != "" || u.Fragment != "" || net.ParseIP(u.Hostname()) == nil || !net.ParseIP(u.Hostname()).IsLoopback() {
-		return nil, errors.New("origin must be an exact loopback HTTP origin")
+	parsedIP := net.ParseIP(u.Hostname())
+	if err != nil || u.Scheme != "http" || u.User != nil || u.Path != "" || u.RawQuery != "" || u.Fragment != "" || parsedIP == nil || (!parsedIP.IsLoopback() && !parsedIP.IsUnspecified()) {
+		return nil, errors.New("origin must be an exact loopback or explicit wildcard HTTP origin")
 	}
 	if _, _, err = net.SplitHostPort(u.Host); err != nil {
 		return nil, errors.New("origin must include listener port")

@@ -20,7 +20,7 @@ import (
 func serveCLI(ctx context.Context, args []string, out, errOut io.Writer) int {
 	fs := flag.NewFlagSet("serve", flag.ContinueOnError)
 	fs.SetOutput(errOut)
-	address := fs.String("listen", "127.0.0.1:8090", "loopback IP:port (port 0 selects a free port)")
+	address := fs.String("listen", "127.0.0.1:8090", "listen IP:port (default loopback; non-loopback exposes the local helper)")
 	state := fs.String("state-dir", "", "private helper state directory (default user config directory/compare-figure/web)")
 	config := fs.String("config", "", "one local JSON/YAML configuration file (default STATE/runner.yaml)")
 	resource := fs.String("resource-root", "", "runtime resources for runner execution and environment probe")
@@ -36,9 +36,11 @@ func serveCLI(ctx context.Context, args []string, out, errOut io.Writer) int {
 		return writeError(out, fmt.Errorf("unexpected arguments: %v", fs.Args()), 2)
 	}
 	host, _, err := net.SplitHostPort(*address)
-	if err != nil || net.ParseIP(host) == nil || !net.ParseIP(host).IsLoopback() {
-		return writeError(out, errors.New("serve --listen requires a loopback IP:port"), 2)
+	ip := net.ParseIP(host)
+	if err != nil || ip == nil || (!ip.IsLoopback() && !ip.IsUnspecified()) {
+		return writeError(out, errors.New("serve --listen requires a loopback IP:port or explicit 0.0.0.0/:: wildcard"), 2)
 	}
+	publicListen := ip.IsUnspecified()
 	selected, err := render.NormalizeMode(*mode)
 	if err != nil {
 		return writeError(out, err, 2)
@@ -113,6 +115,9 @@ func serveCLI(ctx context.Context, args []string, out, errOut io.Writer) int {
 		// The console document is public on the loopback origin; /api/v1 still
 		// needs the bearer token, which is never part of a URL.
 		startup["ui_url"] = origin + "/"
+	}
+	if publicListen {
+		startup["network_warning"] = "WARNING: helper is listening on a non-loopback address; local runner execution, configuration and artifacts may be reachable from the network. Restrict access with a firewall or trusted network."
 	}
 	emit(out, startup)
 	done := make(chan error, 1)

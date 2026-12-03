@@ -14,12 +14,45 @@ import (
 	"time"
 )
 
-func TestServeRejectsNonLoopbackAndExtraArguments(t *testing.T) {
-	for _, args := range [][]string{{"serve", "--listen", "0.0.0.0:0"}, {"serve", "--listen", ":0"}, {"serve", "--listen", "localhost:0"}, {"serve", "unexpected"}} {
+func TestServeRejectsInvalidListenAndAllowsExplicitWildcard(t *testing.T) {
+	for _, args := range [][]string{{"serve", "--listen", ":0"}, {"serve", "--listen", "localhost:0"}, {"serve", "unexpected"}} {
 		var out, errOut bytes.Buffer
 		if code := Run(context.Background(), args, strings.NewReader(""), &out, &errOut); code != 2 {
 			t.Fatal(args, code, out.String())
 		}
+	}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	lines := make(chan []byte, 2)
+	done := make(chan int, 1)
+	state := filepath.Join(t.TempDir(), "state")
+	go func() {
+		done <- Run(ctx, []string{"serve", "--listen", "0.0.0.0:0", "--state-dir", state}, strings.NewReader(""), startupWriter{lines}, &bytes.Buffer{})
+	}()
+	var startup struct {
+		URL     string `json:"url"`
+		Warning string `json:"network_warning"`
+	}
+	select {
+	case line := <-lines:
+		if err := json.Unmarshal(line, &startup); err != nil {
+			t.Fatal(err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("wildcard serve did not start")
+	}
+	if !strings.Contains(startup.Warning, "WARNING") || !strings.Contains(startup.Warning, "firewall") {
+		t.Fatalf("missing wildcard listen warning: %+v", startup)
+	}
+	cancel()
+	select {
+	case code := <-done:
+		if code != 0 {
+			t.Fatalf("serve exit=%d", code)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("serve did not stop")
 	}
 }
 
