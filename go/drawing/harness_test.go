@@ -122,10 +122,10 @@ func TestDocumentNoteToolCreatesAndReadsConfiguredExperience(t *testing.T) {
 func TestDefinitionsIncludeSharedExperienceTool(t *testing.T) {
 	h := testHarness(t, nil)
 	defs := h.Definitions()
-	if len(defs) != 12 {
+	if len(defs) != 13 {
 		t.Fatalf("got %d definitions", len(defs))
 	}
-	expected := []string{"write_file", "edit_file", "read_file", "grep", "compile", "view_pdf", "compare_figure", "submit", "image_context", "view_image", "document_search", "document_note"}
+	expected := []string{"write_file", "edit_file", "read_file", "grep", "compile", "view_pdf", "compare_figure", "submit", "image_context", "view_image", "crop_image", "document_search", "document_note"}
 	for i, d := range defs {
 		fn := d["function"].(map[string]any)
 		if fn["name"] != expected[i] {

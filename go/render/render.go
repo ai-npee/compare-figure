@@ -58,6 +58,13 @@ func failed(message string) map[string]any {
 	return map[string]any{"ok": false, "error": message, "logs": []any{}, "generated_tikz": []string{}}
 }
 
+var (
+	// Image inclusion forms accepted by the editable drawing languages.
+	includeGraphicsRE = regexp.MustCompile(`\\includegraphics\*?\s*(?:\[[^\]]*\])?\s*\{([^{}]+)\}`)
+	graphicCallRE     = regexp.MustCompile(`\b(?:Dimage|Dmapimage|graphic)\s*\(\s*["']([^"']+)["']`)
+	graphicsRE        = regexp.MustCompile(`\\usepackage(?:\[[^\]]*\])?\{[^}]*\bgraphicx\b`)
+)
+
 var luaEnv = regexp.MustCompile(`\\begin\s*\{(?:luadraw\*?|luacode\*?)\}|\\usepackage(?:\[[^]]*\])?\{luadraw\}`)
 var asyEnv = regexp.MustCompile(`\\begin\s*\{asy\}`)
 var asyTeXEngine = regexp.MustCompile(`(?m)^[\t ]*settings\.tex\s*=\s*"(lualatex|xelatex|pdflatex)"\s*;`)
@@ -150,6 +157,9 @@ func Compile(ctx context.Context, source, workdir string, options map[string]any
 		return failed(err.Error()), nil
 	}
 	if lang == "luadraw" {
+		// LuaDraw documents that include an image asset need graphicx before the
+		// luadraw package is loaded; the caller's preamble is preserved.
+		options = graphicsOptions(string(raw), options)
 		r, e := luadraw.Compile(ctx, source, workdir, options)
 		if r != nil {
 			r["source_language"] = lang
@@ -357,10 +367,50 @@ func setEnv(env []string, k, v string) []string {
 	}
 	return append(r, k+"="+v)
 }
+// ImageReferences lists the image files referenced by editable drawing source.
+// It covers native \includegraphics, LuaDraw Dimage/Dmapimage and Asymptote
+// graphic(); deciding which references are permitted assets is the caller's job.
+func ImageReferences(code string) []string {
+	seen := map[string]bool{}
+	refs := []string{}
+	add := func(raw string) {
+		ref := strings.TrimSpace(strings.Trim(strings.TrimSpace(raw), "\"'"))
+		if i := strings.IndexAny(ref, "?#"); i >= 0 {
+			ref = ref[:i]
+		}
+		if ref == "" || seen[ref] {
+			return
+		}
+		seen[ref] = true
+		refs = append(refs, ref)
+	}
+	for _, m := range includeGraphicsRE.FindAllStringSubmatch(code, -1) {
+		add(m[1])
+	}
+	for _, m := range graphicCallRE.FindAllStringSubmatch(code, -1) {
+		add(m[1])
+	}
+	return refs
+}
+
+// graphicsOptions adds graphicx when the source includes an image asset, so the
+// generated wrapper compiles without hand-written packages.
+func graphicsOptions(code string, options map[string]any) map[string]any {
+	if len(ImageReferences(code)) == 0 || graphicsRE.MatchString(str(options, "preamble", "")) {
+		return options
+	}
+	clone := make(map[string]any, len(options)+1)
+	for k, v := range options {
+		clone[k] = v
+	}
+	clone["preamble"] = "\\usepackage{graphicx}\n" + str(options, "preamble", "")
+	return clone
+}
+
 func wrapTeX(body string, options map[string]any, lang string) string {
-	preamble := "\\usepackage{tikz,pgfplots}\n\\pgfplotsset{compat=1.18}\n"
+	preamble := "\\usepackage{tikz,pgfplots}\n\\pgfplotsset{compat=1.18}\n\\usepackage{graphicx}\n"
 	if lang == "asymptote" {
-		preamble = "\\usepackage[inline]{asymptote}\n"
+		preamble = "\\usepackage[inline]{asymptote}\n\\usepackage{graphicx}\n"
 	}
 	if regexp.MustCompile(`[\x{2e80}-\x{9fff}]`).MatchString(body) {
 		preamble += "\\usepackage{ctex}\n"
@@ -381,7 +431,27 @@ func wrapTeX(body string, options map[string]any, lang string) string {
 			}
 		}
 	}
-	return "\\documentclass[border=2pt]{standalone}\n" + preamble + str(options, "preamble", "") + "\n\\begin{document}\n" + body + "\n\\end{document}\n"
+	full := preamble + str(options, "preamble", "")
+	return "\\documentclass[border=2pt]{standalone}\n" + dedupeGraphicx(full) + "\n\\begin{document}\n" + body + "\n\\end{document}\n"
+}
+
+// dedupeGraphicx keeps a single graphicx line when both the host preamble and a
+// caller-supplied preamble request it; duplicate \usepackage lines are legal
+// but confusing in delivered editable TeX.
+func dedupeGraphicx(preamble string) string {
+	lines := strings.Split(preamble, "\n")
+	kept := make([]string, 0, len(lines))
+	seen := false
+	for _, line := range lines {
+		if strings.TrimSpace(line) == `\usepackage{graphicx}` {
+			if seen {
+				continue
+			}
+			seen = true
+		}
+		kept = append(kept, line)
+	}
+	return strings.Join(kept, "\n")
 }
 
 // SelfContainedTeX retains the accepted editable language in the delivery document.

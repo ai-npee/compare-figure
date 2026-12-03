@@ -98,6 +98,7 @@ func (h *Harness) Definitions() []map[string]any {
 		toolSchema("submit", "Submit the exact editable LuaDraw source that was successfully compiled and compared. Use {path:'figure.lua'}; never submit generated TikZ as the editable source.", map[string]any{"path": prop("string", "Workspace-relative editable LuaDraw source; must equal the last successful compile."), "code": prop("string", "Final LuaDraw source inline, only when not using path."), "merges": prop("string", "Image paths (as in the markdown) of page-boundary continuations absorbed into this combined figure.")}),
 		toolSchema("image_context", "TEXT context (no pixels): show the markdown lines around an image ref (expandable up/down window, like get_more_context) plus the previous/next image refs with their line numbers. Use it to detect cross-page continuations; use view_image to actually LOOK at an image.", map[string]any{"image": prop("string", "Image ref as in the markdown (default: the image this session is drawing). A bare file name is also accepted (resolved inside this document's image folder)."), "up": prop("integer", "Context lines above (default 10)."), "down": prop("integer", "Context lines below (default 10).")}),
 		toolSchema("view_image", "LOOK at an image (pixels). path is the image as it appears in the markdown (images/<subject>/foo.jpg) or just its file name (foo.jpg); it first searches the selected original image's directory, then the Markdown directory, then the optional images-dir fallback — a wrong name is reported as an error. Compiled PDFs are NOT images: inspect them with view_pdf. Optionally crop a region by percentages (left/top/right/bottom, 0-100) and scale it up for detail inspection. For TEXT context around an image use image_context instead.", map[string]any{"path": prop("string", "Image file name (foo.jpg) or the markdown ref (images/<subject>/foo.jpg)."), "left": prop("number", "Crop left in percent (0-100), default 0."), "top": prop("number", "Crop top in percent (0-100), default 0."), "right": prop("number", "Crop right in percent (0-100), default 100."), "bottom": prop("number", "Crop bottom in percent (0-100), default 100."), "zoom": prop("integer", "Target width in pixels for the returned image (e.g. 1400 for detail view). Default: fit to 1280.")}, "path"),
+		toolSchema("crop_image", "Crop ONE local region of the CURRENT reference image into a persistent workspace asset (media/embedded/crop-*.png) and return a copyable include snippet. Use it only when that detail genuinely cannot be rebuilt as vector geometry (photograph, scan texture, rasterized chart panel); a vector approximation stays the default. Bounds are percentages of the reference image. The reference image itself, a near-whole-figure crop, preview images and copies are refused. Reference the returned relative path verbatim in the editable source; the delivered figure is then reported with contains_raster=true and embedded_images.", map[string]any{"path": prop("string", "Image as in the markdown; omit to crop the current reference image (nothing else is accepted)."), "left": prop("number", "Crop left percent (0-100), default 0."), "top": prop("number", "Crop top percent (0-100), default 0."), "right": prop("number", "Crop right percent (0-100), default 100."), "bottom": prop("number", "Crop bottom percent (0-100), default 100."), "format": prop("string", "png (default) or jpg."), "name": prop("string", "Optional short label recorded in the asset manifest.")}, "left", "top", "right", "bottom"),
 	}
 	mode, _ := render.Mode(h.Options)
 	for _, definition := range tools {
@@ -108,7 +109,7 @@ func (h *Harness) Definitions() []map[string]any {
 		case "write_file":
 			fn["description"] = "Write full editable source inside the workspace. Drawing mode=" + mode + "; allowed source: " + render.SourceDescription(mode) + ". Also allows .cls/.sty/.md. Use edit_file for small changes."
 		case "compile":
-			fn["description"] = "Compile editable source using drawing mode=" + mode + ". " + render.SourceDescription(mode) + ". Default path=" + render.DefaultSource(mode) + ". Never embed the reference raster as a replacement for drawing. Inspect standalone.pdf, compare, then submit the exact source."
+			fn["description"] = "Compile editable source using drawing mode=" + mode + ". " + render.SourceDescription(mode) + ". Default path=" + render.DefaultSource(mode) + ". Never embed the reference raster as a replacement for drawing; only crop_image assets may be embedded, and a figure that uses one is reported with contains_raster=true. Inspect standalone.pdf, compare, then submit the exact source."
 			props["path"] = prop("string", render.SourceDescription(mode)+"; default "+render.DefaultSource(mode))
 		case "submit":
 			fn["description"] = "Submit the exact editable source that was successfully compiled and compared. Mode=" + mode + ". Use path of your original .lua/.asy/.tex source, not generated intermediates."
@@ -203,6 +204,8 @@ func (h *Harness) Execute(ctx context.Context, name string, args map[string]any)
 		text, err = h.imageContext(args)
 	case "view_image":
 		text, img, err = h.viewImage(args)
+	case "crop_image":
+		text, err = h.cropImage(args)
 	case "document_note":
 		if h.docs == nil {
 			_ = h.Definitions()
@@ -544,6 +547,18 @@ func (h *Harness) compile(ctx context.Context, a map[string]any) (string, error)
 	if strings.TrimSpace(code) == "" {
 		return "REJECTED: " + rel + " is empty.", nil
 	}
+	// Embedded images are restricted to persistent crops of the current
+	// reference image; the reference itself and previews are never assets.
+	embedded, policyErr := h.rasterPolicy(code)
+	if policyErr != nil {
+		return "REJECTED: " + policyErr.Error() + " Use crop_image and embed its returned relative path, or draw the detail as vector geometry.", nil
+	}
+	compileOptions := h.Options
+	if len(embedded) > 0 {
+		compileOptions = graphicsOptions(h.Options)
+	}
+	h.State["contains_raster"] = len(embedded) > 0
+	h.State["embedded_used"] = deliveryEmbedded(embedded)
 	if items, ok := a["merges"].([]any); ok {
 		for _, x := range items {
 			if s, ok := x.(string); ok && strings.TrimSpace(s) != "" {
@@ -558,7 +573,7 @@ func (h *Harness) compile(ctx context.Context, a map[string]any) (string, error)
 	h.State["best_overlap"] = 0.0
 	h.State["scale_dev_at_best"] = 0.0
 	h.State["source_path"] = rel
-	result, e := render.Compile(ctx, source, h.root, h.Options)
+	result, e := render.Compile(ctx, source, h.root, compileOptions)
 	if e != nil {
 		h.State["compile_err"] = e.Error()
 		return "COMPILE FAILED. Fix the drawing source and compile again.\n" + e.Error(), nil
@@ -597,7 +612,12 @@ func (h *Harness) compile(ctx context.Context, a map[string]any) (string, error)
 	h.State["generated_tikz"] = result["generated_tikz"]
 	h.State["luadraw_version"] = stringValue(result["luadraw_version"], "3.7")
 	size, _ := cf.PDFCanvasMM(ctx, canonical)
-	return fmt.Sprintf("COMPILE OK. Artifact: standalone.pdf (1 page), %.1fmm x %.1fmm. source=%v; backend=%v; engine=%v. Inspect with view_pdf {path:\"standalone.pdf\",page:1}, then compare_figure.", size[0], size[1], h.State["source_language"], h.State["drawing_backend"], h.State["drawing_engine"]), nil
+	receipt := fmt.Sprintf("COMPILE OK. Artifact: standalone.pdf (1 page), %.1fmm x %.1fmm. source=%v; backend=%v; engine=%v.", size[0], size[1], h.State["source_language"], h.State["drawing_backend"], h.State["drawing_engine"])
+	if len(embedded) > 0 {
+		receipt += fmt.Sprintf(" Embedded raster: %d local crop(s) of the reference; this figure is not a pure vector redraw and the delivery result reports contains_raster=true.", len(embedded))
+	}
+	receipt += " Inspect with view_pdf {path:\"standalone.pdf\",page:1}, then compare_figure."
+	return receipt, nil
 }
 
 func (h *Harness) liveThreshold() float64 {
@@ -743,7 +763,17 @@ func (h *Harness) Deliver(ctx context.Context) (map[string]any, error) {
 	if err := os.WriteFile(source, []byte(code), 0644); err != nil {
 		return nil, err
 	}
-	compiled, err := render.Compile(ctx, source, h.root, h.Options)
+	// The accepted source may embed persistent crops of the reference; every
+	// such asset is re-validated so the delivery manifest is trustworthy.
+	embedded, policyErr := h.rasterPolicy(code)
+	if policyErr != nil {
+		return nil, fmt.Errorf("accepted source embeds a non-permitted image: %v", policyErr)
+	}
+	deliverOptions := h.Options
+	if len(embedded) > 0 {
+		deliverOptions = graphicsOptions(h.Options)
+	}
+	compiled, err := render.Compile(ctx, source, h.root, deliverOptions)
 	if err != nil {
 		return nil, err
 	}
@@ -762,12 +792,12 @@ func (h *Harness) Deliver(ctx context.Context) (map[string]any, error) {
 	}
 	tex := filepath.Join(h.root, "submitted.tex")
 	language := stringValue(compiled["source_language"], "luadraw")
-	texCode := render.SelfContainedTeX(code, h.Options, suffix == ".tex", language)
+	texCode := render.SelfContainedTeX(code, deliverOptions, suffix == ".tex", language)
 	if err = os.WriteFile(tex, []byte(texCode), 0644); err != nil {
 		return nil, err
 	}
 	texOptions := map[string]any{}
-	for key, value := range h.Options {
+	for key, value := range deliverOptions {
 		texOptions[key] = value
 	}
 	texOptions["output_name"] = "submitted_rebuild"
@@ -793,6 +823,9 @@ func (h *Harness) Deliver(ctx context.Context) (map[string]any, error) {
 	h.State["drawing_engine"] = texBuild["engine"]
 	h.State["drawing_backend"] = texBuild["backend"]
 	warnings := []string{}
+	if len(embedded) > 0 {
+		warnings = append(warnings, fmt.Sprintf("This figure embeds %d local raster crop(s) of the reference, so it is not a pure vector redraw. The assets are relative and ship beside submitted.tex (%s/).", len(embedded), embeddedDirectory))
+	}
 	preview := filepath.Join(h.root, "预览", "submitted.png")
 	_, err = h.Rasterize(ctx, pdf, strings.TrimSuffix(preview, filepath.Ext(preview)))
 	if err != nil {
@@ -808,6 +841,17 @@ func (h *Harness) Deliver(ctx context.Context) (map[string]any, error) {
 	}
 	if preview != "" {
 		result["preview"] = preview
+	}
+	result["contains_raster"] = len(embedded) > 0
+	result["embedded_images"] = deliveryEmbedded(embedded)
+	accepted := []string{}
+	for _, entry := range embedded {
+		accepted = append(accepted, stringValue(entry["path"], ""))
+	}
+	if len(embedded) > 0 || fileExists(h.manifestPath()) {
+		if err = h.writeEmbeddedManifest(accepted); err != nil {
+			return nil, err
+		}
 	}
 	data, e := json.MarshalIndent(result, "", "  ")
 	if e != nil {

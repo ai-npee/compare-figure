@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -161,7 +162,7 @@ func (s *Server) Shutdown(ctx context.Context) error {
 		s.rootCancel()
 		go func() {
 			s.wg.Wait()
-			s.closeErr = errors.Join(s.config.Close(), s.store.Close())
+			s.closeErr = errors.Join(s.config.Close(), s.store.Close(), s.ui.Close())
 			close(s.closeDone)
 		}()
 	})
@@ -218,6 +219,11 @@ func (s *Server) finishResult(ctx context.Context, exec *execution, run Run, res
 	case ok && submitted:
 		status = "accepted"
 		s.registerDeliverables(run.ID)
+		var rasters []EmbeddedImage
+		var notes []string
+		summary.ContainsRaster, rasters, notes = s.registerEmbeddedAssets(run.ID, result)
+		summary.EmbeddedImages = rasters
+		summary.Warnings = appendWarnings(summary.Warnings, notes, func(text string) string { return s.scrub(text, workspace) })
 	case ctx.Err() != nil || exec.cancelRequested():
 		status = "cancelled"
 	case !submitted:
@@ -240,6 +246,86 @@ func (s *Server) registerDeliverables(id string) {
 	for _, name := range []string{"submitted.pdf", "submitted.tex", "submitted.body.tex", "submitted.lua", "submitted.asy", "预览/submitted.png", "submitted.png"} {
 		_, _ = s.store.RegisterArtifact(id, name)
 	}
+}
+
+// registerEmbeddedAssets publishes ONLY the local crops that the accepted
+// result itself lists under embedded_images. It never walks media/, never
+// looks at the reference image and never publishes anything the drawing stage
+// did not report as actually embedded in the final figure.
+//
+// Every candidate must pass the store's fixed media/embedded/crop-*.png path
+// rule; when the result reports a sha256 the bytes must still match. Rejected
+// candidates never expose their path in the summary or in a warning.
+func (s *Server) registerEmbeddedAssets(id string, result runner.Object) (bool, []EmbeddedImage, []string) {
+	containsRaster := truth(result["contains_raster"])
+	images := []EmbeddedImage{}
+	notes := []string{}
+	listed, ok := result["embedded_images"].([]any)
+	if !ok {
+		return containsRaster, images, notes
+	}
+	rejected := 0
+	seen := map[string]bool{}
+	for i, raw := range listed {
+		if i >= embeddedAssetMaxCount {
+			break
+		}
+		item, ok := raw.(map[string]any)
+		if !ok {
+			rejected++
+			continue
+		}
+		rel := stringValue(item["path"])
+		if rel == "" || seen[rel] {
+			rejected++
+			continue
+		}
+		seen[rel] = true
+		if !EmbeddedAssetPath(rel) {
+			rejected++
+			continue
+		}
+		artifact, err := s.store.RegisterEmbeddedArtifact(id, rel, stringValue(item["sha256"]))
+		if err != nil {
+			rejected++
+			continue
+		}
+		image := EmbeddedImage{Name: artifact.Name, ArtifactID: artifact.ID}
+		if format := stringValue(item["format"]); format != "" && format != "png" && format != "jpeg" && format != "jpg" {
+			image.Format = ""
+		} else {
+			image.Format = format
+		}
+		if value, ok := numberValue(item["bytes"]); ok && value > 0 && value <= embeddedAssetMaxBytes {
+			image.Bytes = int64(value)
+		}
+		if value, ok := numberValue(item["width_px"]); ok && value > 0 && value <= 100000 {
+			image.WidthPx = int(value)
+		}
+		if value, ok := numberValue(item["height_px"]); ok && value > 0 && value <= 100000 {
+			image.HeightPx = int(value)
+		}
+		if sha := strings.ToLower(stringValue(item["sha256"])); sha256Pattern.MatchString(sha) {
+			image.SHA256 = sha
+		}
+		images = append(images, image)
+	}
+	if rejected > 0 {
+		notes = append(notes, fmt.Sprintf("This figure reports an embedded raster but %d listed crop asset(s) could not be validated and were not published.", rejected))
+	}
+	return containsRaster || len(images) > 0, images, notes
+}
+
+// appendWarnings adds path-scrubbed, capped notes to an existing summary list.
+func appendWarnings(existing, extra []string, scrub func(string) string) []string {
+	out := existing
+	for _, note := range extra {
+		if len(out) >= maxWarnings {
+			break
+		}
+		out = append(out, scrub(truncateRunes(note, maxWarningRunes)))
+	}
+	return out
 }
 
 func (s *Server) cancelRun(w http.ResponseWriter, r *http.Request) {

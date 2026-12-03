@@ -69,6 +69,24 @@ export interface RunResult {
   source_language?: string
   engine?: string
   backend?: string
+  /** The figure embeds a local crop of the reference, so it is not pure vector. */
+  contains_raster: boolean
+  /**
+   * Validated embedded crops. Paths are never sent: only the basename, the
+   * reported metrics and the opaque artifact id.
+   */
+  embedded_images?: EmbeddedImage[]
+}
+
+/** go/web/store.go EmbeddedImage: basename + opaque id, never a path. */
+export interface EmbeddedImage {
+  name: string
+  format?: string
+  bytes?: number
+  width_px?: number
+  height_px?: number
+  sha256?: string
+  artifact_id: string
 }
 
 export interface RunError {

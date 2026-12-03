@@ -63,6 +63,19 @@ The helper does not implement CORS. An absolute helper address in the browser
 settings only works when the page itself is served from that helper origin;
 for `pnpm dev`/`pnpm preview` leave the address empty and use the proxy.
 
+### Serve the built UI from the helper
+
+After `pnpm build`, pass `--web-root ./web/dist` to the helper command above.
+Open the exact `ui_url` printed at startup and paste the startup access token
+into the connection settings. Leave the helper address empty for same-origin API
+requests. You do not need a separate Vite server for this mode.
+
+Only the built `index.html` and approved single-level `assets/` files are served;
+source directories, configuration files and directory listings are rejected.
+The UI is public on the loopback listener, while every API request still needs
+Bearer authentication. Do not put the token into the URL. Restart the helper
+after rebuilding the UI. Omitting `--web-root` keeps the API-only behavior.
+
 ### Store location
 
 The shared pnpm store is not writable in every environment. `.npmrc` pins

@@ -3,6 +3,8 @@ package web
 import (
 	"bufio"
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -10,6 +12,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 	"sync"
@@ -55,6 +58,26 @@ type RunResult struct {
 	SourceLanguage string   `json:"source_language,omitempty"`
 	Engine         string   `json:"engine,omitempty"`
 	Backend        string   `json:"backend,omitempty"`
+	// ContainsRaster states that the delivered figure is NOT a pure vector
+	// redraw because it embeds a local crop of the reference image.
+	ContainsRaster bool `json:"contains_raster"`
+	// EmbeddedImages summarizes only the crops the accepted result itself
+	// listed and the helper could validate. Paths are never serialized; the
+	// opaque artifact ID is the sole handle to the downloadable bytes.
+	EmbeddedImages []EmbeddedImage `json:"embedded_images,omitempty"`
+}
+
+// EmbeddedImage is the path-free public summary of one validated reference
+// crop. It intentionally carries no workspace path: only the basename, the
+// reported hash/size and the opaque artifact ID are exposed.
+type EmbeddedImage struct {
+	Name       string `json:"name"`
+	Format     string `json:"format,omitempty"`
+	Bytes      int64  `json:"bytes,omitempty"`
+	WidthPx    int    `json:"width_px,omitempty"`
+	HeightPx   int    `json:"height_px,omitempty"`
+	SHA256     string `json:"sha256,omitempty"`
+	ArtifactID string `json:"artifact_id"`
 }
 
 // RunError carries a stable category and a path/credential-scrubbed detail.
@@ -596,6 +619,101 @@ func (s *Store) RegisterArtifact(id, name string) (Artifact, error) {
 		if existing.Path == name {
 			return existing, nil
 		}
+	}
+	aid, err := randomID()
+	if err != nil {
+		return Artifact{}, err
+	}
+	a := Artifact{ID: aid, Name: path.Base(name), Path: name}
+	state.run.Artifacts[aid] = a
+	if err = s.saveLocked(state.run); err != nil {
+		delete(state.run.Artifacts, aid)
+		return Artifact{}, err
+	}
+	return a, nil
+}
+
+// Embedded crop assets live at exactly one fixed, workspace-relative
+// directory. Nothing else in the workspace may be published this way: no
+// reference image, no preview, no transcript and no nested subdirectory.
+const (
+	embeddedAssetDir      = "media/embedded"
+	embeddedAssetMaxBytes = 32 << 20
+	embeddedAssetMaxCount = 12
+)
+
+var (
+	// The drawing stage names crops crop-<12 lowercase hex>.<png|jpg|jpeg>;
+	// nothing else may be published as an embedded asset.
+	embeddedAssetBase = regexp.MustCompile(`^crop-[0-9a-f]{12}\.(?:png|jpg|jpeg)$`)
+	sha256Pattern     = regexp.MustCompile(`^[0-9a-f]{64}$`)
+)
+
+// EmbeddedAssetPath reports whether name is exactly one crop path the drawing
+// stage is allowed to produce (media/embedded/crop-*.png), using the same
+// portable, traversal-free rules as other persisted paths.
+func EmbeddedAssetPath(name string) bool {
+	if !localName(name) {
+		return false
+	}
+	if strings.ToLower(path.Dir(name)) != embeddedAssetDir {
+		return false
+	}
+	return embeddedAssetBase.MatchString(path.Base(name))
+}
+
+// RegisterEmbeddedArtifact publishes one validated reference crop. The path
+// must match EmbeddedAssetPath, the file must be a regular non-empty file of
+// bounded size, and when the accepted result reported a hash the bytes must
+// still match it. Callers never get to choose an arbitrary path.
+func (s *Store) RegisterEmbeddedArtifact(id, name, wantSHA string) (Artifact, error) {
+	if !EmbeddedAssetPath(name) {
+		return Artifact{}, errors.New("unsupported embedded asset path")
+	}
+	wantSHA = strings.ToLower(strings.TrimSpace(wantSHA))
+	if wantSHA != "" && !sha256Pattern.MatchString(wantSHA) {
+		return Artifact{}, errors.New("invalid embedded asset hash")
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	state, ok := s.runs[id]
+	if !ok {
+		return Artifact{}, os.ErrNotExist
+	}
+	root, err := s.root.OpenRoot(path.Join("runs", id, "workspace"))
+	if err != nil {
+		return Artifact{}, err
+	}
+	defer root.Close()
+	f, err := root.Open(name)
+	if err != nil {
+		return Artifact{}, err
+	}
+	st, err := f.Stat()
+	if err != nil || !st.Mode().IsRegular() || st.Size() <= 0 || st.Size() > embeddedAssetMaxBytes {
+		f.Close()
+		return Artifact{}, errors.New("embedded asset must be a regular image")
+	}
+	if wantSHA != "" {
+		digest := sha256.New()
+		_, copyErr := io.Copy(digest, io.LimitReader(f, embeddedAssetMaxBytes+1))
+		f.Close()
+		if copyErr != nil {
+			return Artifact{}, copyErr
+		}
+		if hex.EncodeToString(digest.Sum(nil)) != wantSHA {
+			return Artifact{}, errors.New("embedded asset does not match the reported hash")
+		}
+	} else {
+		f.Close()
+	}
+	for _, existing := range state.run.Artifacts {
+		if existing.Path == name {
+			return existing, nil
+		}
+	}
+	if len(state.run.Artifacts) >= 64 {
+		return Artifact{}, errors.New("artifact limit reached")
 	}
 	aid, err := randomID()
 	if err != nil {

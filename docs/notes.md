@@ -8,7 +8,13 @@
 
 Vue/TypeScript 控制台已接通 fetch Bearer/SSE、上传/创建/取消/恢复、任务结果、artifact blob 预览及配置 CAS 编辑。替身 runner 的真实浏览器端到端完成上传→取消→恢复→accepted→产物展示，配置 CAS 冲突/重读/key 替换通过；390px 无横向溢出、页面异常为空。主线已实际查看移动端截图，并复跑类型检查与46模块生产构建；状态流移除后端不支持的 waiting_input 阶段。浏览器验收使用替身，不称真实付费模型绘图通过。本轮不改 runner/session/生产算法、固定 vendor、真实私密配置和旧会话；不推送、不打标签，VERSION 保持 0.3.0。
 
-## 新检索接入后的单图实测（2026-11-29）
+
+
+## 同源 helper UI 托管与局部位图嵌入（2026-12-03，实施中）
+
+`serve --web-root <web/dist>` 可选托管已构建控制台。仅公开 index/白名单静态资源，API 仍需 Bearer；Host/Origin/Sec-Fetch 校验共用，os.Root 防逃逸，不提供目录索引或源码目录，不新增依赖、不把构建物纳入 Git。启动文档见 `web/README.md`。
+
+新增 `crop_image`，只允许从当前参考图按百分比框裁剪小区域；固定保存在 `media/embedded/`，输出可移植相对路径与 manifest。模型提示明确只能嵌入局部、禁止整图替代矢量重绘。`submitted.tex` 用相对 `\includegraphics` 资产并带 graphicx；结果恒有 `contains_raster` 与 `embedded_images`，warning 明确非纯矢量。Web 只从结果白名单注册通过路径/哈希验证的已引用裁剪，不扫描/发布原图或未使用资产，artifact 对外不返回绝对路径。已完成离线裁剪/LaTeX与LuaDraw重编测试；全仓集成回归仍在运行，未调用付费模型、未推送/打标签。
 
 用户只要求重测一张，选图11.86（2379318b），沿用现有私有模型配置及原输入，LuaDraw3.7/Responses/gpt-6.1-sol，输出新session-publications-20261129。已重建限流测试入口，使用正式公开doclibb8c049a与配对配置。主线唯一模型job c525退出0，正常submit一次；最终重叠59.563857%、尺寸偏差9.959388%，accepted_as_is=false、uncertain=false、warnings=[]。上一轮同图67.957350%/5.961875%，这次未改善绘图匹配，保留全部旧结果。图11.87仅被模型作为上下文查看，没有启动绘图任务。
 

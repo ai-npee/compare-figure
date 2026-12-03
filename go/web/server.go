@@ -41,6 +41,10 @@ type Options struct {
 	// MaxUploadBytes bounds one image upload independently of MaxBodyBytes.
 	MaxUploadBytes int64
 	MaxSSE         int
+	// UIRoot optionally serves one fixed, pre-built web console bundle
+	// (index.html plus assets/) on the same loopback origin. Empty keeps the
+	// helper API-only. The page is public; /api/v1 still requires the token.
+	UIRoot string
 }
 
 type Server struct {
@@ -57,6 +61,7 @@ type Server struct {
 	uploadLimit  int64
 	streams      chan struct{}
 	mux          *http.ServeMux
+	ui           *uiFiles
 
 	baseCtx    context.Context
 	rootCancel context.CancelFunc
@@ -92,6 +97,12 @@ func New(opts Options) (*Server, error) {
 		store.Close()
 		return nil, err
 	}
+	ui, err := openUI(opts.UIRoot)
+	if err != nil {
+		config.Close()
+		store.Close()
+		return nil, err
+	}
 	if opts.MaxBodyBytes <= 0 {
 		opts.MaxBodyBytes = 1 << 20
 	}
@@ -108,7 +119,7 @@ func New(opts Options) (*Server, error) {
 		opts.Context = context.Background()
 	}
 	baseCtx, rootCancel := context.WithCancel(opts.Context)
-	s := &Server{store: store, config: config, configPath: config.Path(), resourceRoot: opts.ResourceRoot, runner: opts.Runner, token: token, origin: opts.Origin, host: u.Host, environment: opts.Environment, bodyLimit: opts.MaxBodyBytes, uploadLimit: opts.MaxUploadBytes, streams: make(chan struct{}, opts.MaxSSE), mux: http.NewServeMux(), baseCtx: baseCtx, rootCancel: rootCancel, closeDone: make(chan struct{})}
+	s := &Server{store: store, config: config, configPath: config.Path(), resourceRoot: opts.ResourceRoot, runner: opts.Runner, token: token, origin: opts.Origin, host: u.Host, environment: opts.Environment, bodyLimit: opts.MaxBodyBytes, uploadLimit: opts.MaxUploadBytes, streams: make(chan struct{}, opts.MaxSSE), mux: http.NewServeMux(), ui: ui, baseCtx: baseCtx, rootCancel: rootCancel, closeDone: make(chan struct{})}
 	s.mux.HandleFunc("GET /api/v1/health", s.health)
 	s.mux.HandleFunc("GET /api/v1/environment", s.env)
 	s.mux.HandleFunc("GET /api/v1/config/schema", s.schema)
@@ -153,6 +164,12 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, 403, "forbidden_origin", "cross-site requests are disabled")
 		return
 	}
+	if !isAPIPath(r.URL.Path) {
+		// The console document and its assets are public on this loopback
+		// origin; only /api/v1 carries the startup token.
+		s.serveUI(w, r)
+		return
+	}
 	auth := r.Header.Get("Authorization")
 	if subtle.ConstantTimeCompare([]byte(auth), []byte("Bearer "+s.token)) != 1 {
 		s.fail(w, 401, "unauthorized", "local access token required")
@@ -160,6 +177,13 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, s.requestLimit(r))
 	s.mux.ServeHTTP(w, r)
+}
+
+// isAPIPath keeps the token boundary explicit: every /api/v1 route, including
+// unknown ones, requires the Bearer token and never falls through to static
+// files.
+func isAPIPath(requestPath string) bool {
+	return requestPath == "/api/v1" || strings.HasPrefix(requestPath, "/api/v1/")
 }
 
 // requestLimit keeps the ordinary JSON limit while allowing one image upload to

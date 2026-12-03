@@ -345,7 +345,21 @@ function applyDemoStatus(): void {
               <div><dt>engine</dt><dd>{{ task.result.engine ?? '—' }}</dd></div>
               <div><dt>backend</dt><dd>{{ task.result.backend ?? '—' }}</dd></div>
               <div><dt>source_language</dt><dd>{{ task.result.source_language ?? '—' }}</dd></div>
+              <div>
+                <dt>contains_raster</dt>
+                <dd>
+                  {{ task.result.contains_raster ? `含局部位图 ${task.result.embedded_images?.length ?? 0} 个` : '否' }}
+                </dd>
+              </div>
             </dl>
+            <div v-if="task.result?.embedded_images?.length" class="app__warnings">
+              <strong>局部位图</strong>
+              <ul>
+                <li v-for="image in task.result.embedded_images" :key="image.artifact_id">
+                  {{ image.name }}<template v-if="image.width_px && image.height_px">（{{ image.width_px }}×{{ image.height_px }}px）</template>
+                </li>
+              </ul>
+            </div>
             <div v-if="task.result?.warnings?.length" class="app__warnings">
               <strong>warnings</strong>
               <ul>

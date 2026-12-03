@@ -33,6 +33,12 @@ compare-figure environment --drawing-mode asymptote
 
 JSON 请求使用顶层 `drawing_mode`。同一任务的编译、比较和提交沿用相同策略；改变策略时使用新工作目录，避免旧接受态直接返回另一策略的成品。不指定策略的旧调用继续默认 LuaDraw；已有保存任务的续跑规则见接口说明。
 
+## 局部位图例外
+
+四种策略默认都只产出矢量图。若参考图中某处确实无法用几何表达（照片、扫描纹理、无结构的光栅面板），模型可调用 `crop_image` 只裁该局部：写入 `media/embedded/crop-<12hex>.png`，返回对应语言的嵌入片段（LaTeX `\includegraphics`、LuaDraw `g:Dimage`、Asymptote `label(graphic(...))`）。该例外对四种策略同样适用，但始终是局部的、可选的：整图、`view_image`/`view_pdf` 预览、`media/original.*` 和任何复制文件都会被拒绝，编译与交付还会按 `media/embedded/manifest.json` 的 SHA-256 白名单复核。
+
+使用局部裁剪的图不再算纯矢量重绘：编译回执、交付 `result.json` 的 `contains_raster`/`embedded_images` 与 `warnings` 都会如实标注；纯矢量任务保持 `contains_raster:false`、`embedded_images:[]`。嵌入素材的 `submitted.tex` 通过相对路径引用 `media/embedded/`，交付物必须整体搬移，验收方式是在隔离目录中连同素材一起重编。细节见 [Go接口与导出](go-native.md#embedded-raster-regions-opt-in)。
+
 ## 文档工具
 
 `document_search` 是模型工具，独立命令为 `document-search`。底层直接使用 [doc-library](https://github.com/LingNc/doc-library) 的固定上游 Go 模块，索引、段落、位置、频次和缓存不再在本项目维护另一份实现。`document_note` 通过同一库维护[共享经验](experience-notes.md)：LuaDraw 与 Asymptote 各有对应 knowledge 目录，支持查看、修订、可恢复删除；经验留在原来源中参与检索。

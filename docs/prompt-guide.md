@@ -16,6 +16,8 @@
 | 后续视觉复核 | [figurecheck_repeat.user.md](../prompts/figurecheck_repeat.user.md) | 将复核轮次插入后续检查请求。 |
 | 复核后修正 | [drawing_figure.check-feedback.md](../prompts/drawing_figure.check-feedback.md) | 传入检查发现、实际接受源码路径及语言，要求修正后重新编译、看图、比较和提交。 |
 
+四种模式都新增了一条“局部位图例外”约束：默认仍以矢量重绘，仅当参考图中某处确实无法用几何表达时，才允许调用 `crop_image` 取局部素材（`media/embedded/`）并按返回的相对路径嵌入；提示词同时要求模型说明该图不是纯矢量重绘，并对应交付结果中的 `contains_raster`/`embedded_images`。共享 workflow 的第 6 步与几何约束段、LuaDraw 的 `g:Dimage` 示例、三种模式 policy 的对应句子保持一致，避免旧的“绝不嵌入位图”表述与新工具冲突。
+
 历史迁移保留、此前不用于当前绘图的 `prompts/latex_figure.system.md` 与 `prompts/latex_figure.user.md`，已按用户最新要求移除。它们不是 `latex` 模式的新模板，也不是 checker。仍运行的两份 `latex_figurecheck` 上游原件保留，其哈希继续校验；历史来源记录用于追溯，不把新模板说成上游逐字原文。
 
 ## 加载接口与变量

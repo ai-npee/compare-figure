@@ -25,6 +25,7 @@ func serveCLI(ctx context.Context, args []string, out, errOut io.Writer) int {
 	config := fs.String("config", "", "one local JSON/YAML configuration file (default STATE/runner.yaml)")
 	resource := fs.String("resource-root", "", "runtime resources for runner execution and environment probe")
 	mode := fs.String("drawing-mode", "luadraw", "environment probe drawing mode")
+	webRoot := fs.String("web-root", "", "optional built web console directory to serve (must contain index.html; build it with pnpm build)")
 	if err := fs.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			return 0
@@ -52,6 +53,19 @@ func serveCLI(ctx context.Context, args []string, out, errOut io.Writer) int {
 	if *config == "" {
 		*config = filepath.Join(*state, "runner.yaml")
 	}
+	// An optional console bundle is pinned to one built directory. The helper
+	// only ever serves its index.html and whitelisted assets/, so the Vite
+	// source checkout is rejected here instead of being published by mistake.
+	if *webRoot != "" {
+		abs, err := filepath.Abs(*webRoot)
+		if err != nil {
+			return writeError(out, errors.New("serve --web-root must be an absolute or relative directory"), 2)
+		}
+		if err = web.ValidateUIRoot(abs); err != nil {
+			return writeError(out, fmt.Errorf("serve --web-root: %w", err), 2)
+		}
+		*webRoot = abs
+	}
 	// Resolve the resource root once. Both the environment probe and every
 	// background runner execution use this fixed local directory.
 	resourceRoot, err := distribution.FindRoot(*resource)
@@ -69,6 +83,7 @@ func serveCLI(ctx context.Context, args []string, out, errOut io.Writer) int {
 		ConfigPath:   *config,
 		Origin:       origin,
 		ResourceRoot: resourceRoot,
+		UIRoot:       *webRoot,
 		Context:      ctx,
 		Runner:       runner.Run,
 		Environment: func(probeCtx context.Context) (map[string]any, error) {
@@ -82,7 +97,7 @@ func serveCLI(ctx context.Context, args []string, out, errOut io.Writer) int {
 	server := &http.Server{Handler: service, ReadHeaderTimeout: 5 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 16 << 10}
 	// This is local startup output, not an HTTP response. Never put the token in
 	// a URL, cookie, query string or persistent configuration file.
-	emit(out, map[string]any{
+	startup := map[string]any{
 		"version":                    web.Version,
 		"ok":                         true,
 		"url":                        origin,
@@ -92,7 +107,14 @@ func serveCLI(ctx context.Context, args []string, out, errOut io.Writer) int {
 		"runner":                     "real",
 		"event_stream":               "helper-status-summary",
 		"production_transcript_view": false,
-	})
+		"ui":                         service.HasUI(),
+	}
+	if service.HasUI() {
+		// The console document is public on the loopback origin; /api/v1 still
+		// needs the bearer token, which is never part of a URL.
+		startup["ui_url"] = origin + "/"
+	}
+	emit(out, startup)
 	done := make(chan error, 1)
 	go func() { done <- server.Serve(listener) }()
 	select {

@@ -110,6 +110,21 @@ Search canonicalizes complete source paragraphs and PDF paragraph blocks, merges
 
 The shared cache defaults to the Skill root's build/doc-cache (COMPARE_FIGURE_CACHE or explicit cache_dir overrides). It records document paragraphs, IDs and counts only, uses bounded atomic cross-process updates, and invalidates on library fingerprint changes. It is excluded from source exports. Future per-book/global frequency design is recorded as a DocVision note; the standalone tool currently has one shared index.
 
+## Embedded raster regions (opt-in)
+
+A figure is vector by default. When a local region of the reference genuinely cannot be expressed as geometry (a photograph, scan texture, or a rasterized panel with no schematic structure), the model calls `crop_image` with percentage bounds `left/top/right/bottom` (0-100, default 0/0/100/100). The tool refuses anything that is not a local detail:
+
+- the source must be the current reference image; `view_image`/`view_pdf` previews, `media/original.*`, other workspace files, absolute paths, remote URLs and `..` escapes are rejected;
+- the region must stay below 90% of the figure area and be at least 8x8 px, so a whole-figure bitmap can never stand in for the drawing;
+- the asset is written as an opaque `media/embedded/crop-<12 hex>.png|jpg` name derived from the reference hash, format and bounds; at most 12 assets per run, 8 MP per crop;
+- the receipt returns a copyable snippet for the active drawing language (`\includegraphics[width=..mm]{...}` for latex/mixed TeX, `g:Dimage(...)` for LuaDraw, `label(graphic(...))` for Asymptote) and states that the result is not a pure vector redraw.
+
+Every reference in the editable source is validated before compiling and again at delivery: the path must be workspace-relative, must resolve to a registered asset under `media/embedded/`, and its SHA-256 must still match the recorded crop. Tampered, renamed, unregistered or copied images are rejected with a `REJECTED:` receipt, so the whitelist is the crop manifest, not the model's word. `graphicx` is injected for LuaDraw and Asymptote wrappers when an asset is used; LuaDraw additionally needs its official `\usepackage[3d]{luadraw}` wrapper, which the host already provides.
+
+The whitelist lives in `media/embedded/manifest.json` (`version: compare-figure-embedded/1`), which records only relative paths: `reference{path|name, external?, sha256}`, `images[]` (`path, sha256, bytes, width_px, height_px, bbox_pct, format, name, source`) and, at delivery, `accepted[]` with the assets the accepted source actually uses. A resumed or restored workspace re-reads this manifest, so the whitelist survives state loss.
+
+Delivery therefore reports `contains_raster` (bool, always present) and `embedded_images[]` (always an array, `[]` for a pure vector figure) with the same restricted fields, and appends a warning stating that the figure is not a pure vector redraw. Because the crops are relative assets, a delivered figure with embedded crops ships `submitted.tex` together with `media/embedded/`; it is no longer a single self-contained TeX file, and the acceptance check is a recompile from an isolated directory that contains both. Figures without crops keep the previous single-file delivery.
+
 ## Editable TeX delivery and fallback
 
 Delivery includes `submitted.tex` with the accepted program embedded in `\\begin{luadraw}{name=submitted}`. It references no input Lua/TikZ sidecar and is recompiled to produce the delivered PDF. `editable_tex` identifies this file; `editable_source`/`editable_lua` retain the original accepted Lua for API compatibility. Accepted metrics and uncertainty belong to the same accepted source.
@@ -119,7 +134,7 @@ build/compare-figure compile --source submitted.tex --out work/direct --engine l
 build/compare-figure compile --source submitted.tex --out work/fallback --engine xelatex
 ```
 
-With LuaLaTeX, the official environment generates its own intermediates. Without it, the Go compiler extracts the embedded Lua, runs standalone Lua/texlua to generate TikZ, then compiles through XeLaTeX/pdfLaTeX. Lua alone does not generate a finished PDF; a working TeX backend and Poppler remain required. The TeX file can be copied alone into a fresh working directory when LuaDraw and its TeX dependencies are installed or exposed through the Skill compiler.
+With LuaLaTeX, the official environment generates its own intermediates. Without it, the Go compiler extracts the embedded Lua, runs standalone Lua/texlua to generate TikZ, then compiles through XeLaTeX/pdfLaTeX. Lua alone does not generate a finished PDF; a working TeX backend and Poppler remain required. The TeX file can be copied alone into a fresh working directory when LuaDraw and its TeX dependencies are installed or exposed through the Skill compiler. If the figure embeds `crop_image` assets, copy `media/embedded/` alongside it and keep the relative references; the delivered TeX then relies on `graphicx`.
 
 ## Build and export
 

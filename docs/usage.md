@@ -98,7 +98,7 @@ build/compare-figure compare --reference reference.png \
 
 编译PDF路径以输出JSON的 `pdf` 为准。比较回传 `similarity_percent`、`thresholds`、`pass` 和 `images`；读取实际对比图再决定如何修改。`--threshold`单位为百分比，JSON的 `pass_overlap` 单位为比例；默认分别为17和0.17。`--max-scale-dev`默认0.10，整图打分后才裁切证据。成功计算但不达标仍退出0，Agent应检查 `pass`。
 
-原11工具也可通过持久化的 `tool` / `agent-tool` 逐项调用：首次传 `--workspace`、`--original`、`--name`、`--args`；后续只需工作区和工具调用。`write_file/edit_file/read_file/grep/compile/view_pdf/compare_figure/submit/image_context/view_image/luadraw_doc` 均复用原生实现；`--name deliver`交付已接受稿。复杂参数用 `--args-file`。
+原13工具也可通过持久化的 `tool` / `agent-tool` 逐项调用：首次传 `--workspace`、`--original`、`--name`、`--args`；后续只需工作区和工具调用。`write_file/edit_file/read_file/grep/compile/view_pdf/compare_figure/submit/image_context/view_image/crop_image/document_search/document_note` 均复用原生实现；`--name deliver`交付已接受稿。复杂参数用 `--args-file`。
 
 **默认输出固定复用**：compare/docs/compile未传 `--out` 时，按当前工作目录和操作类型使用一个固定临时槽，下一次覆盖上一次。比较固定保存comparison.png、metrics.json、result.json；文档图固定为预览/document.png，重复调用不会积累时间戳图。可用 `COMPARE_FIGURE_OUTPUT_ROOT`改位置。需要保留成品时指定 `--out` 或复制出来，并行任务使用不同输出目录。自动/持久工具工作区保留有意记录的源码与状态。
 
@@ -133,7 +133,7 @@ build/compare-figure run --out runs/figure-001 --resume --config runner.yaml
 
 - 输入指纹拒绝把不同任务静默写入同一目录。已完成且仍满足当前门槛的任务直接返回已有产物，不需要再次调用模型或提供模型密钥。
 - 接受后、交付前中断可从已记录状态重编和收账。初始化失败后的重试仍保留首轮原图/任务；已开始的续跑不重复开场消息。
-- 11个工具包括写/改/读/grep、compile、view_pdf、compare_figure、submit、image_context、view_image、luadraw_doc。原图与邻图通过专门看图工具读取；文件工具限制在工作区。
+- 13个工具包括写/改/读/grep、compile、view_pdf、compare_figure、submit、image_context、view_image、crop_image、document_search、document_note。原图与邻图通过专门看图工具读取；文件工具限制在工作区。`crop_image` 只允许裁当前参考图的局部（低于90%面积），产出 `media/embedded/` 下的持久素材；交付结果会带 `contains_raster`/`embedded_images`，使用裁剪的图不能称为纯矢量重绘。
 - 模型优先写可编辑LuaDraw程序，也接受单个真实LuaDraw环境的TeX正文；拒绝纯手写TikZ主稿。LuaDraw自动生成的TikZ是编译产物。
 - 默认门槛为17%重叠、10%尺寸偏差，8次真实提交后才告知尽力还原入口。比较先量物理尺寸、再归一化，始终先整图评分再裁证据。毫米尺寸未知时只检查墨迹宽高比。
 - 可配置原图印刷尺寸、局部PDF重渲染、看图软预算、动态逐图门槛、跨页merges、轮次预算、压缩、可选视觉复核。修正可跨多轮工具；复核失败交付已接受稿，交付重编该稿以避免未提交草稿混入。
