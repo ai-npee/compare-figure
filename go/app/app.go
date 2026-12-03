@@ -40,6 +40,7 @@ Commands:
   compare             Compare image/PDF: --reference REF --candidate PDF
   tool, agent-tool    Persist and execute any of the 11 drawing tools
   tools               JSON/JSONL service: compare, docs, compile, environment, run
+  serve               Local-only HTTP JSON/SSE helper (runner execution not yet connected)
   environment         Real LuaDraw/Lua/TeX toolchain detection
   export-skill        Idempotently export both work modes in the Go-only Skill
   build               Build binaries for requested OS/architecture targets
@@ -83,6 +84,8 @@ func Run(ctx context.Context, args []string, in io.Reader, out, errOut io.Writer
 		rest = args
 	}
 	switch command {
+	case "serve":
+		return serveCLI(ctx, rest, out, errOut)
 	case "tool", "agent-tool":
 		return agentToolCLI(ctx, rest, in, out)
 	case "compare", "tools":

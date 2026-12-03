@@ -1,0 +1,26 @@
+{
+  "name": "compare-figure-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Local-first browser console for the compare-figure local Go helper (phase 1)",
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vue-tsc --noEmit -p tsconfig.json && vite build",
+    "preview": "vite preview",
+    "typecheck": "vue-tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "vue": "3.5.46"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "@vitejs/plugin-vue": "6.1.1",
+    "typescript": "5.9.3",
+    "vite": "8.4.1",
+    "vue-tsc": "3.3.14"
+  }
+}

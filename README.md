@@ -59,6 +59,7 @@
 | 独立文档工具及旧入口兼容 | [检索接口](docs/luadraw-doc.md) · [功能差异](docs/doc-library-compatibility.md) |
 | 原生 Go 接口、构建和资源导出 | [Go 运行说明](docs/go-native.md) |
 | Web 控制台与跨平台路线 | [Web 控制台设计](docs/web-console-design.md) |
+| Web 控制台本地开发 | [web/README](web/README.md) |
 | 已验证范围、历史变更和后续计划 | [开发记录](docs/notes.md) |
 
 ## 构建与配置

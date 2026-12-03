@@ -106,6 +106,12 @@ Python模块和测试仅放dev/python，使用conda base（本机/home/lingnc/mi
 - 本机LuaLaTeX直编与Lua/texlua→TikZ→XeLaTeX/pdfLaTeX回退均已实测可用；旧fontloader误判由缓存配置修复。前阶段未调用真实模型；当前四图已真实运行并按上方指标记录，不宣称所有图像逐位一致或交叉编译等同目标机实测。
 - 旧compare.py小图平移与旧校准边界保留在开发记录，不静默改历史分数。dev/python/algorithms为研发指标；根viewer.html现提供会话网页。独立runner不启动全书工作流、不修改外部书稿，merges由调用方消费。
 
+## Web 控制台实施状态（2026-12-03）
+
+- `web-console-design` 分支已开始实现本地优先 Web Phase 1。`go/web` 与 `serve` 子命令已提供本地 HTTP/SSE 安全边界：Bearer token、Origin/Host 校验、固定配置文件脱敏/CAS、独立 run workspace、图片资产隔离、持久事件与 artifact 边界。当前已接入受限 `runner.Run` 生命周期：上传图片→预检→本地后台执行→取消/恢复；模型是否实际调用仍由用户本地配置决定。
+- `web/` Vue 3 + TypeScript + Vite 控制台已建立并可静态构建；前端必须使用 `/api/v1`、Bearer、fetch 流式 SSE，不得使用 EventSource 或 query token。legacy `{label}` 创建仍明确显示 `execution=unconfigured`；完整绘图任务需使用上传资产和白名单参数。
+- 本阶段不改 `runner`、`session`、比较算法、固定 vendor、私密配置，不打 `v0.3.1` 标签、不推送。构建证据与后续 API 契约记录在 `docs/web-console-design.md`。
+
 ## 维护约定
 
 维持简约结构，不建立重复Skill/算法副本。重要改动同步README、本文件和开发记录。产物在runs/、预览在约定预览目录，build/和dist/忽略；不提交密钥、本地配置或私人素材。Skill导出仅生产Go源码/固定资源并附SHA清单，不附二进制，不打包Python、开发测试或运行数据。跨平台验证须明确编译与实际执行边界。

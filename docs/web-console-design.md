@@ -1,6 +1,6 @@
 # Web 控制台与跨平台路线设计
 
-状态：方案阶段，尚未实现、未创建发布标签、未推送。
+状态：Phase 1 本地最小控制台已实现；Go helper 与 Vue 前端已接通图片上传、配置、执行、取消/恢复、状态事件和产物。未创建发布标签、未推送；完整转录、导入发现及跨平台封装仍属后续阶段。
 
 > 2026-12-02 方向更新：采用本地优先（local-first）。先做浏览器 Web，再做 Windows/macOS/Linux/Android 多平台；服务器模式最后实现。会话、交互历史、用户配置和导出选择默认留在用户端；远程服务只在用户明确启用时承担文档检索、编译等能力。AI API 默认在用户端，不把密钥自动发送给远程服务器。
 
@@ -8,11 +8,17 @@
 
 ## 1. 范围与分阶段
 
-### Phase 0（当前）
+### Phase 0（已完成）
 
-只完成架构、接口、威胁模型、构建矩阵和 Git/发布规则确认，不改旧会话、私密配置、固定 vendor 或 compare-figure 算法。
+已完成架构、接口、威胁模型、构建矩阵和 Git/发布规则确认；不改旧会话、私密配置、固定 vendor 或 compare-figure 算法。
 
-### Phase 1：本地优先 Vue Web（先浏览器）
+### Phase 1（当前，2026-12-03）
+
+- Go `go/web` 与 `serve` 子命令已建立本地 HTTP helper：token/Origin/Host 校验、固定本地配置路径及递归脱敏/CAS/0600、独立 run workspace、持久事件/SSE补发、受控 artifact ID。
+- 后端工作树已加入受控图片上传（opaque asset_id）、真实 runner 创建、`cancel`/`resume` 与运行摘要；同时保留 `{ label }` 的 legacy register-only 路径。`serve` 启动报告 `runner_execution=true`。Vue 前端现已接入上传、白名单运行参数、取消/恢复、SSE 与轮询兜底，并在任务详情显示结果、错误与 artifact；无资产仍明确走登记-only 路径，不把登记状态当作绘图任务正在执行。
+- `web/` Vue3/TS/Vite 控制台已实现任务登记、事件分页/SSE 流、artifact 按需预览，以及 runner 配置编辑：`GET/PUT /api/v1/config` 的 revision CAS、`[redacted]` 密钥只写、留空保持/显式清除、JSON 高级编辑；配置路径仍由 `serve --config` 固定。`pnpm typecheck`、`pnpm build` 与真实 helper + 预览代理 + headless Chromium 冒烟已通过（无模型调用）。
+- dev/preview 服务器绑定 `127.0.0.1`；代理改写 Host、移除 Origin/Referer 并把 `Sec-Fetch-Site` 规范为 `same-origin`，避免把绕过 Origin 检查的代理暴露到局域网。helper 不实现 CORS，浏览器设置里的绝对地址只适用于页面与 helper 同源部署。
+- 服务尚未嵌入静态资源或提供生产 UI 构建集成。Phase 1 已覆盖本地 runner 生命周期与前端真实任务接线；仍需完成导入/发现、对比结果深度查看和桌面/Android阶段。
 
 - Vue 3 + TypeScript + Vite 响应式界面。
 - 浏览器端保存会话、交互历史、任务元数据、用户配置和导出选择；IndexedDB 保存结构化状态，大文件/图片使用浏览器文件句柄或用户选择的目录，不默认上传。

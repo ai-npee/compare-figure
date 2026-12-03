@@ -1,5 +1,13 @@
 # 开发记录
 
+## 本地 Web Phase 1（2026-12-03，实施中）
+
+在 `web-console-design` 分支新增 `serve` 与 `go/web`：loopback HTTP/Bearer、Host/Origin 检查、固定本地配置路径的递归脱敏与 revision CAS、原子私有写入、独立运行 workspace、持久事件/SSE 重放和 opaque artifact。新增真实解码的受限图片资产上传，白名单任务输入经过真实 runner check 后在本地后台运行；支持单活跃任务、显式取消、同输入续跑和 shutdown 取消等待。legacy label-only 登记仍标记 unconfigured。事件目前仅 helper 状态摘要，不是完整生产模型转录。
+
+后端已通过 web race、serve race、app 全包及 vet；真实 HTTP/runner 无密钥试验确认上传大于 1 MiB 图片、后台失败、同 workspace 恢复和优雅退出，无付费模型请求。审查发现的登记到执行绑定间取消窗口、续跑旧 artifact 索引及环境绝对路径脱敏均已修复，并增加启动前取消不调用 runner、取消后禁止 StartRun、shutdown 等待预检、旧 artifact 失效及路径脱敏回归。主线再次运行 web 全包 race（1.641s）与 web/app vet 通过；子代理 app 全包 race 178.228s 通过。
+
+Vue/TypeScript 控制台已接通 fetch Bearer/SSE、上传/创建/取消/恢复、任务结果、artifact blob 预览及配置 CAS 编辑。替身 runner 的真实浏览器端到端完成上传→取消→恢复→accepted→产物展示，配置 CAS 冲突/重读/key 替换通过；390px 无横向溢出、页面异常为空。主线已实际查看移动端截图，并复跑类型检查与46模块生产构建；状态流移除后端不支持的 waiting_input 阶段。浏览器验收使用替身，不称真实付费模型绘图通过。本轮不改 runner/session/生产算法、固定 vendor、真实私密配置和旧会话；不推送、不打标签，VERSION 保持 0.3.0。
+
 ## 新检索接入后的单图实测（2026-11-29）
 
 用户只要求重测一张，选图11.86（2379318b），沿用现有私有模型配置及原输入，LuaDraw3.7/Responses/gpt-6.1-sol，输出新session-publications-20261129。已重建限流测试入口，使用正式公开doclibb8c049a与配对配置。主线唯一模型job c525退出0，正常submit一次；最终重叠59.563857%、尺寸偏差9.959388%，accepted_as_is=false、uncertain=false、warnings=[]。上一轮同图67.957350%/5.961875%，这次未改善绘图匹配，保留全部旧结果。图11.87仅被模型作为上下文查看，没有启动绘图任务。
