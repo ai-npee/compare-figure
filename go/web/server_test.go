@@ -50,6 +50,25 @@ func data(t *testing.T, w *httptest.ResponseRecorder) map[string]any {
 	return result.Data
 }
 
+func TestWildcardAllowsSelectedHostAndOrigin(t *testing.T) {
+	dir := t.TempDir()
+	s, err := New(Options{StateDir: filepath.Join(dir, "state"), ConfigPath: filepath.Join(dir, "config", "runner.yaml"), Origin: "http://0.0.0.0:8090"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	r := httptest.NewRequest("GET", "http://10.115.110.241:8090/api/v1/health", nil)
+	r.Host = "10.115.110.241:8090"
+	r.Header.Set("Origin", "http://10.115.110.241:8090")
+	r.Header.Set("Authorization", "Bearer "+s.Token())
+	r.Header.Set("Sec-Fetch-Site", "cross-site")
+	w := httptest.NewRecorder()
+	s.ServeHTTP(w, r)
+	if w.Code != http.StatusOK {
+		t.Fatalf("wildcard request rejected: %d %s", w.Code, w.Body.String())
+	}
+}
+
 func TestAuthOriginHostAndBodyBoundary(t *testing.T) {
 	s := testService(t, 1)
 	for _, tc := range []struct {

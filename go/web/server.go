@@ -56,6 +56,7 @@ type Server struct {
 	token        string
 	origin       string
 	host         string
+	wildcard     bool
 	environment  func(context.Context) (map[string]any, error)
 	bodyLimit    int64
 	uploadLimit  int64
@@ -120,7 +121,7 @@ func New(opts Options) (*Server, error) {
 		opts.Context = context.Background()
 	}
 	baseCtx, rootCancel := context.WithCancel(opts.Context)
-	s := &Server{store: store, config: config, configPath: config.Path(), resourceRoot: opts.ResourceRoot, runner: opts.Runner, token: token, origin: opts.Origin, host: u.Host, environment: opts.Environment, bodyLimit: opts.MaxBodyBytes, uploadLimit: opts.MaxUploadBytes, streams: make(chan struct{}, opts.MaxSSE), mux: http.NewServeMux(), ui: ui, baseCtx: baseCtx, rootCancel: rootCancel, closeDone: make(chan struct{})}
+	s := &Server{store: store, config: config, configPath: config.Path(), resourceRoot: opts.ResourceRoot, runner: opts.Runner, token: token, origin: opts.Origin, host: u.Host, wildcard: parsedIP.IsUnspecified(), environment: opts.Environment, bodyLimit: opts.MaxBodyBytes, uploadLimit: opts.MaxUploadBytes, streams: make(chan struct{}, opts.MaxSSE), mux: http.NewServeMux(), ui: ui, baseCtx: baseCtx, rootCancel: rootCancel, closeDone: make(chan struct{})}
 	s.mux.HandleFunc("GET /api/v1/health", s.health)
 	s.mux.HandleFunc("GET /api/v1/environment", s.env)
 	s.mux.HandleFunc("GET /api/v1/config/schema", s.schema)
@@ -152,18 +153,20 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Referrer-Policy", "no-referrer")
-	if r.Host != s.host {
+	if !s.wildcard && r.Host != s.host {
 		s.fail(w, 403, "forbidden_host", "host is not the local listener")
 		return
 	}
-	if values := r.Header.Values("Origin"); len(values) > 1 || (len(values) == 1 && values[0] != s.origin) {
-		s.fail(w, 403, "forbidden_origin", "origin is not the local listener")
-		return
-	}
-	// Reject browser cross-site fetches even when a user agent omits Origin.
-	if site := r.Header.Get("Sec-Fetch-Site"); site != "" && site != "same-origin" && site != "none" {
-		s.fail(w, 403, "forbidden_origin", "cross-site requests are disabled")
-		return
+	if !s.wildcard {
+		if values := r.Header.Values("Origin"); len(values) > 1 || (len(values) == 1 && values[0] != s.origin) {
+			s.fail(w, 403, "forbidden_origin", "origin is not the local listener")
+			return
+		}
+		// Reject browser cross-site fetches when the helper is in default loopback mode.
+		if site := r.Header.Get("Sec-Fetch-Site"); site != "" && site != "same-origin" && site != "none" {
+			s.fail(w, 403, "forbidden_origin", "cross-site requests are disabled")
+			return
+		}
 	}
 	if !isAPIPath(r.URL.Path) {
 		// The console document and its assets are public on this loopback
