@@ -5,10 +5,61 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"path/filepath"
 	"strings"
 
 	"doc-library/pkg/doclibrary"
 )
+
+// readRangeMaxChars bounds a host-defaulted explicit source-line read. The core
+// caps a read window at limits.read_lines (400 by default); 64 Ki characters
+// exceeds ordinary windows while keeping a pathological single line from
+// flooding tool output. A request that still exceeds it is reported as
+// truncated with instructions to narrow the window, never as complete.
+const readRangeMaxChars = 64 * 1024
+
+// explicitLineRead reports whether a source read explicitly asks for a line
+// window and leaves its text budget to the host. The pinned core applies the
+// search default max_chars (6000) to read text, which truncates an ordinary
+// explicit window mid-line. search/view/frequent, PDF page/block reads, and
+// calls with an explicit max_chars budget keep their existing behavior.
+// snippet_chars and line_chars control summaries, not source-line read text.
+func explicitLineRead(args map[string]any) bool {
+	if mode, _ := args["mode"].(string); mode != "read" {
+		return false
+	}
+	if argNumber(args["start_line"]) <= 0 && argNumber(args["end_line"]) <= 0 {
+		return false
+	}
+	// Automatically default-filled zero is not an explicit read budget. The
+	// other character options do not apply to the pinned core's source read.
+	if argNumber(args["max_chars"]) != 0 {
+		return false
+	}
+	name, _ := args["doc"].(string)
+	if name == "" {
+		name, _ = args["query"].(string)
+	}
+	if at := strings.IndexByte(name, '#'); at >= 0 {
+		name = name[:at]
+	}
+	return !strings.EqualFold(filepath.Ext(name), ".pdf")
+}
+
+func argNumber(v any) float64 {
+	switch n := v.(type) {
+	case int:
+		return float64(n)
+	case int64:
+		return float64(n)
+	case float64:
+		return n
+	case json.Number:
+		f, _ := n.Float64()
+		return f
+	}
+	return 0
+}
 
 // Definition returns the shared model tool. The legacy LuaDraw wrapper renames
 // this definition only; both entry points execute the same library.
@@ -124,6 +175,9 @@ func (d *Docs) execute(ctx context.Context, args map[string]any, outdir string) 
 		return response, nil
 	}
 	request, targetWidth := cropResolution(request)
+	if explicitLineRead(args) {
+		request.MaxChars = readRangeMaxChars
+	}
 	response, err := d.library.Execute(ctx, request)
 	if err != nil {
 		if strings.Contains(err.Error(), "document not found or excluded") {
@@ -152,7 +206,7 @@ func (d *Docs) Execute(ctx context.Context, args map[string]any, outdir string) 
 	if d.library == nil {
 		return d.emptyMessage, image, nil
 	}
-	return formatResponse(response), image, nil
+	return formatResponseFor(args, response), image, nil
 }
 
 // ExecuteResponse keeps the core wire protocol: v2 has results as its only body,
@@ -163,7 +217,7 @@ func (d *Docs) ExecuteResponse(ctx context.Context, args map[string]any, outdir 
 		return nil, err
 	}
 	if response.Version == doclibrary.Version && d.library != nil {
-		response.Text = formatResponse(response)
+		response.Text = formatResponseFor(args, response)
 	}
 	data, err := json.Marshal(response)
 	if err != nil {
@@ -179,7 +233,15 @@ func (d *Docs) ExecuteResponse(ctx context.Context, args map[string]any, outdir 
 	return result, nil
 }
 
+func formatResponseFor(args map[string]any, response Response) string {
+	return formatResponseWithRange(response, explicitLineRead(args))
+}
+
 func formatResponse(response Response) string {
+	return formatResponseWithRange(response, false)
+}
+
+func formatResponseWithRange(response Response, rangeDefault bool) string {
 	var rows []string
 	truncated := response.Truncated
 	for _, result := range response.Results {
@@ -220,7 +282,11 @@ func formatResponse(response Response) string {
 		}
 	}
 	if truncated {
-		rows = append(rows, "内容已截断；可用 read 继续精读。")
+		if rangeDefault {
+			rows = append(rows, fmt.Sprintf("内容已截断（显式行范围超过宿主默认读取上限 %d 字符）；请缩小 start_line/end_line 后重读。", readRangeMaxChars))
+		} else {
+			rows = append(rows, "内容已截断；可用 read 继续精读。")
+		}
 	}
 	if response.NextOffset != nil {
 		rows = append(rows, fmt.Sprintf("继续检索：offset=%d", *response.NextOffset))

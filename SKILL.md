@@ -3,7 +3,7 @@ name: compare-figure
 description: "Create original figures or redraw references with configurable LuaDraw, native LaTeX, Asymptote, or mixed drawing policies. Shared doc-library lookup, automatic and Agent-led drawing; reference comparison defaults to 17% overlap."
 license: MIT
 metadata:
-  version: "0.3.0"
+  version: "0.3.1"
 ---
 
 # compare-figure: two work modes

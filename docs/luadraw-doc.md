@@ -36,6 +36,8 @@
 
 搜索仍按关键词段落评分，默认 `any`，不是向量语义检索。归并先于分页和正文预算，同一内容的 PDF 表示不另占结果名额。搜索摘要压缩空白且可能截断；检查参数／复制代码时，应按主结果真实源路径 `read` 精读，保留原换行和代码符号。需要理解图示、公式与排版时再使用关联位置 `view` PDF。
 
+0.3.1 起，源码 `read` 显式指定 `start_line/end_line` 且未设置正数 `max_chars` 时，宿主默认提供 65536 字符预算，避免原默认 6000 字符在请求行中间截断。摘要参数 `snippet_chars/line_chars` 不限制这条精读路径；正数 `max_chars` 仍按请求执行，负数仍报错。超过默认字符预算会明确提示缩小行范围；文档库默认 400 行上限及其警告继续生效。PDF 读页和 search 摘要预算保持原行为。
+
 ```json
 {"mode":"read","source":"luadraw","doc":"vendor/luadraw-3.7/luadraw/doc/src/body-en/luadraw-doc3d-en-section-8-More-Advanced-Examples.tex","start_line":156,"end_line":210,"max_chars":8000}
 {"mode":"grep","source":"luadraw","doc":"vendor/luadraw-3.7/luadraw/files/luadraw_graph3d.lua","query":"Dsphere|viewdir|Dfacet","regex":true,"max_chars":4500}
@@ -194,7 +196,7 @@ return err
 - 索引和频次采用 doc-library 的根／配置命名空间与逐文件 SHA 校验；同大小、同 mtime 的内容改写也会失效。旧 v4 缓存及 entry_id 不直接迁移，首次查询会重建。
 - 高频最多256条，每条正文最多1024字符。主动 search/read/view/grep/frequent 只为实际返回的文档正文计数；list/find 目录导航及被动摘要不计数。
 - 默认frequent为8条、每行256字符、总正文预算4096；需要更长条目可传 `line_chars:1024`。支持短 `entry_id` 或排名范围选择。排名累计次数，无时间衰减。
-- 当前Agent原创绘图没有自动runner开场注入：请主动先调用frequent；自动runner的新任务开场摘要默认8行、每行1024字符、总预算4096字符，显式更小预算仍生效，配置docs.frequent可关闭，语义不变。
+- 当前Agent原创绘图没有自动runner开场注入：请主动先调用frequent；自动runner的新任务开场摘要默认8行、每行1024字符、总预算4096字符，显式更小预算仍生效，配置docs.frequent可关闭。0.3.1 起 mixed 开场按配置来源交替取真实高频项，防止全局排名被一方占满；主动 frequent 的全局排序保持。来源没有历史时不补造，单库/mixed 等不同配置的缓存仍隔离，不迁移旧频次。
 - 多进程写入由锁和原子替换保护。缓存属于可重建本地状态，不进Git、不附在源码Skill包中；不同项目想隔离历史，指定不同cache目录即可。
 
 所有参数详见 `luadraw-doc --help`。本工具面向本地CLI/JSONL/Go调用，未新增HTTP服务或模型SDK依赖。

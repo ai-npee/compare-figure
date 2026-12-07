@@ -27,7 +27,12 @@ func documentationMemory(ctx context.Context, config, options Object) (string, e
 	if err != nil {
 		return "", err
 	}
-	text, err := docs.FrequentSnippet(ctx, lines, lineChars, maxChars)
+	var text string
+	if Str(options, "drawing_mode", "luadraw") == "mixed" {
+		text, err = docs.BalancedFrequentSnippet(ctx, lines, lineChars, maxChars)
+	} else {
+		text, err = docs.FrequentSnippet(ctx, lines, lineChars, maxChars)
+	}
 	if err != nil {
 		return "", err
 	}

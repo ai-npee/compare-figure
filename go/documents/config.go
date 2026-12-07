@@ -30,6 +30,8 @@ type Docs struct {
 	library      *doclibrary.Library
 	emptyMessage string
 	output       OutputSettings
+	// sourceIDs preserves configured source order for host-side prompt balance.
+	sourceIDs []string
 }
 
 // New selects a backend's docs/document-sources/<mode>.yaml when present.
@@ -168,7 +170,11 @@ func NewConfig(config Config) (*Docs, error) {
 	if len(config.Sources) == 0 {
 		return nil, fmt.Errorf("at least one document source is required")
 	}
-	return &Docs{library: library, output: config.Output}, nil
+	sourceIDs := make([]string, 0, len(config.Sources))
+	for _, source := range config.Sources {
+		sourceIDs = append(sourceIDs, source.ID)
+	}
+	return &Docs{library: library, output: config.Output, sourceIDs: sourceIDs}, nil
 }
 
 func isDir(path string) bool { st, e := os.Stat(path); return e == nil && st.IsDir() }

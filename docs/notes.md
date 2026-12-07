@@ -1,5 +1,9 @@
 # 开发记录
 
+## 0.3.1 本地 bug 修复（2026-12-07）
+
+按最新要求暂停新功能开发，只固定源码行范围读取、mixed 开场高频、书稿图片兼容与会话压缩后预算提醒旧索引修复；未完成的 CLI/Web/桌面改动保留在工作区，不纳入本次提交。使用待提交 Git 树的独立源码快照做回归，避免未提交代码影响验收。详细根因、预算、缓存及验证边界见 [0.3.1 修复记录](release-0.3.1.md)。VERSION 与 SKILL metadata 同步 0.3.1，仅本地提交，不推送、不打标签、不调用付费模型。最终隔离快照全仓Go test/vet/CLI build和session race均通过（runner298.430s、documents58.158s、session race7.246s）；最终暂存源码与已测试快照逐字一致，日志仅build/bugfix-v0.3.1-20261207。
+
 ## 本地 Web Phase 1（2026-12-03，实施中）
 
 在 `web-console-design` 分支新增 `serve` 与 `go/web`：loopback HTTP/Bearer、Host/Origin 检查、固定本地配置路径的递归脱敏与 revision CAS、原子私有写入、独立运行 workspace、持久事件/SSE 重放和 opaque artifact。新增真实解码的受限图片资产上传，白名单任务输入经过真实 runner check 后在本地后台运行；支持单活跃任务、显式取消、同输入续跑和 shutdown 取消等待。legacy label-only 登记仍标记 unconfigured。事件目前仅 helper 状态摘要，不是完整生产模型转录。

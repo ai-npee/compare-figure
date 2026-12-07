@@ -315,8 +315,10 @@ func (s *Session) Run(ctx context.Context, userText string, images []string) (st
 				msg = fmt.Sprintf("ROUND BUDGET EXCEEDED: %d extra rounds remain; wrap up and submit your best result.", hard-toolRounds)
 			}
 			if msg != "" {
-				u := Message{"role": "user", "content": msg}
-				if reminder >= 0 {
+				u := Message{"role": "user", "content": msg, "_round_budget": true}
+				// Compaction can move or discard the old reminder slot. Never
+				// overwrite a different message or index beyond the rebuilt slice.
+				if reminder >= 0 && reminder < len(s.Messages) && s.Messages[reminder]["_round_budget"] == true {
 					s.Messages[reminder] = u
 				} else {
 					reminder = len(s.Messages)

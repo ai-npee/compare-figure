@@ -12,7 +12,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -331,33 +330,9 @@ func (h *Harness) budgetNote(kind, key string, used, maximum int) string {
 func (h *Harness) imageContext(a map[string]any) (string, error) {
 	content := stringValue(h.Options["md_content"], "")
 	lines := strings.Split(content, "\n")
-	refs := []imageRef{}
-	for i, line := range lines {
-		for _, m := range imageRefRE.FindAllStringSubmatch(line, -1) {
-			refs = append(refs, imageRef{m[1], i})
-		}
-	}
+	refs := parseImageRefs(content)
 	target := stringValue(a["image"], h.currentImage)
-	idx := -1
-	for i, r := range refs {
-		if r.path == target {
-			idx = i
-			break
-		}
-	}
-	if idx < 0 {
-		norm := strings.TrimPrefix(strings.TrimPrefix(filepath.ToSlash(target), "./"), "images/")
-		hits := []int{}
-		for i, r := range refs {
-			p := strings.TrimPrefix(r.path, "images/")
-			if (strings.Contains(norm, "/") && (p == norm || strings.HasSuffix(p, "/"+norm))) || (!strings.Contains(norm, "/") && filepath.Base(r.path) == norm) {
-				hits = append(hits, i)
-			}
-		}
-		if len(hits) == 1 {
-			idx = hits[0]
-		}
-	}
+	idx := imageRefPosition(refs, target)
 	if idx < 0 {
 		return "markdown 中找不到图片 " + target, nil
 	}
@@ -397,12 +372,5 @@ func (h *Harness) imageContext(a map[string]any) (string, error) {
 	}
 	return fmt.Sprintf("image %d of %d in this document: %s\n\n## PREVIOUS image ref:\n%s\n\n## THIS image context (up %d / down %d lines; request again with bigger up/down to expand):\n%s\n\n## NEXT image ref:\n%s", idx+1, len(refs), refs[idx].path, block(idx-1), up, down, block(idx), block(idx+1)), nil
 }
-
-type imageRef struct {
-	path string
-	line int
-}
-
-var imageRefRE = regexp.MustCompile(`(?i)(?:!?\[.*?\]\(|<img[^>]*?src=["'])(images/.+?\.(?:jpg|jpeg|png|gif|webp))(?:\)|["'][^>]*>)`)
 
 var _ image.Image
