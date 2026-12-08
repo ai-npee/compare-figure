@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"compare-figure/runner"
+	"github.com/ai-npee/compare-figure/go/runner"
 )
 
 // cropName is a real drawing-stage crop name: crop-<12 lowercase hex>.<ext>.

@@ -16,7 +16,7 @@ import (
 	"strings"
 	"time"
 
-	cf "compare-figure"
+	cf "github.com/ai-npee/compare-figure/go"
 	xdraw "golang.org/x/image/draw"
 )
 

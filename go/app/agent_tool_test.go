@@ -14,9 +14,9 @@ import (
 	"testing"
 	"time"
 
-	"compare-figure/distribution"
-	"compare-figure/documents"
-	"compare-figure/luadraw"
+	"github.com/ai-npee/compare-figure/go/distribution"
+	"github.com/ai-npee/compare-figure/go/documents"
+	"github.com/ai-npee/compare-figure/go/luadraw"
 )
 
 func TestAgentToolCLIRequiresWorkspaceAndInitialReference(t *testing.T) {

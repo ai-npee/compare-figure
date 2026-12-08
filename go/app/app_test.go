@@ -2,8 +2,8 @@ package app
 
 import (
 	"bytes"
-	cf "compare-figure"
-	"compare-figure/distribution"
+	cf "github.com/ai-npee/compare-figure/go"
+	"github.com/ai-npee/compare-figure/go/distribution"
 	"context"
 	"encoding/json"
 	"image"

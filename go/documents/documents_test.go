@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"compare-figure/documents"
+	"github.com/ai-npee/compare-figure/go/documents"
 )
 
 func resourceRoot(t *testing.T) string {

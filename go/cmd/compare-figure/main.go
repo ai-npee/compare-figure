@@ -1,7 +1,7 @@
 package main
 
 import (
-	"compare-figure/app"
+	"github.com/ai-npee/compare-figure/go/app"
 	"context"
 	"os"
 	"os/signal"

@@ -1,7 +1,7 @@
 package drawing
 
 import (
-	"compare-figure/measurement"
+	"github.com/ai-npee/compare-figure/go/measurement"
 	"encoding/json"
 	"os"
 )

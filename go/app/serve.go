@@ -1,10 +1,10 @@
 package app
 
 import (
-	"compare-figure/distribution"
-	"compare-figure/render"
-	"compare-figure/runner"
-	"compare-figure/web"
+	"github.com/ai-npee/compare-figure/go/distribution"
+	"github.com/ai-npee/compare-figure/go/render"
+	"github.com/ai-npee/compare-figure/go/runner"
+	"github.com/ai-npee/compare-figure/go/web"
 	"context"
 	"errors"
 	"flag"

@@ -19,7 +19,7 @@ import (
 	"sync"
 	"time"
 
-	"compare-figure/runner"
+	"github.com/ai-npee/compare-figure/go/runner"
 )
 
 type Options struct {

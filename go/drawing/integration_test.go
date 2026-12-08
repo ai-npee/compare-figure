@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	cf "compare-figure"
+	cf "github.com/ai-npee/compare-figure/go"
 )
 
 func TestRealLuaDrawCompileCropCompareSubmitDeliver(t *testing.T) {

@@ -10,8 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	"compare-figure/distribution"
-	"compare-figure/luadraw"
+	"github.com/ai-npee/compare-figure/go/distribution"
+	"github.com/ai-npee/compare-figure/go/luadraw"
 )
 
 func TestMarkdownImagePathsIncludesAllLocalReferences(t *testing.T) {

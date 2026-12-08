@@ -2,8 +2,8 @@ package runner
 
 import (
 	"bufio"
-	"compare-figure/render"
-	"compare-figure/session"
+	"github.com/ai-npee/compare-figure/go/render"
+	"github.com/ai-npee/compare-figure/go/session"
 	"encoding/json"
 	"fmt"
 	"os"

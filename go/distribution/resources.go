@@ -1,7 +1,7 @@
 package distribution
 
 import (
-	cf "compare-figure"
+	cf "github.com/ai-npee/compare-figure/go"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"

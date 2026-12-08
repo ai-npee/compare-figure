@@ -27,8 +27,8 @@ import (
 	"sort"
 	"strings"
 
-	cf "compare-figure"
-	"compare-figure/render"
+	cf "github.com/ai-npee/compare-figure/go"
+	"github.com/ai-npee/compare-figure/go/render"
 )
 
 const (

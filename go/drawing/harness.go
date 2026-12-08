@@ -16,10 +16,10 @@ import (
 	"time"
 	"unicode/utf8"
 
-	cf "compare-figure"
-	"compare-figure/documents"
-	"compare-figure/luadraw"
-	"compare-figure/render"
+	cf "github.com/ai-npee/compare-figure/go"
+	"github.com/ai-npee/compare-figure/go/documents"
+	"github.com/ai-npee/compare-figure/go/luadraw"
+	"github.com/ai-npee/compare-figure/go/render"
 )
 
 // Harness is an independent drawing session with drawing and documentation tools.

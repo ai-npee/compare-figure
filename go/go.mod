@@ -1,4 +1,4 @@
-module compare-figure
+module github.com/ai-npee/compare-figure/go
 
 go 1.25.0
 

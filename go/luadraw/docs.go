@@ -3,7 +3,7 @@ package luadraw
 import (
 	"context"
 
-	"compare-figure/documents"
+	"github.com/ai-npee/compare-figure/go/documents"
 )
 
 // Docs is the compatibility adapter for existing LuaDraw documentation clients.

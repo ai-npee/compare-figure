@@ -2,9 +2,9 @@ package runner
 
 import (
 	"bytes"
-	"compare-figure/distribution"
-	"compare-figure/luadraw"
-	"compare-figure/session"
+	"github.com/ai-npee/compare-figure/go/distribution"
+	"github.com/ai-npee/compare-figure/go/luadraw"
+	"github.com/ai-npee/compare-figure/go/session"
 	"context"
 	"encoding/json"
 	"io"

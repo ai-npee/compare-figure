@@ -2,7 +2,7 @@ package app
 
 import (
 	"bytes"
-	cf "compare-figure"
+	cf "github.com/ai-npee/compare-figure/go"
 	"context"
 	"encoding/json"
 	"image"

@@ -1,7 +1,7 @@
 package runner
 
 import (
-	"compare-figure/session"
+	"github.com/ai-npee/compare-figure/go/session"
 	"context"
 	"fmt"
 	"path/filepath"

@@ -1,7 +1,7 @@
 package runner
 
 import (
-	"compare-figure/documents"
+	"github.com/ai-npee/compare-figure/go/documents"
 	"testing"
 )
 

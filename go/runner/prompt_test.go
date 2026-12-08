@@ -2,9 +2,9 @@ package runner
 
 import (
 	"bytes"
-	"compare-figure/distribution"
-	"compare-figure/measurement"
-	"compare-figure/session"
+	"github.com/ai-npee/compare-figure/go/distribution"
+	"github.com/ai-npee/compare-figure/go/measurement"
+	"github.com/ai-npee/compare-figure/go/session"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"

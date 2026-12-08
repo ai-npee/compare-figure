@@ -10,6 +10,8 @@ Python模块和测试仅放dev/python，使用conda base（本机/home/lingnc/mi
 
 ## 状态与范围
 
+- 2026-12-08用户追加授权将0.3.1变为可引用Go模块并按用户后续要求先将已提交开发分支快进合回main，在隔离main工作区提交迁移、推送main与子目录标签go/v0.3.1，覆盖12-07仅本地/不推送/不打标签限制；不创建根v0.3.1或Skill Release。go/go.mod module为github.com/ai-npee/compare-figure/go，所有内部import同步；JSON协议compare-figure/1不改。doc-library固定require/replace保留，下游主模块必须自己保留replace（不会继承依赖模块指令）。仅迁移已提交源码和接入文档，CLI/Web/桌面未完成功能继续暂停并隔离；验证独立暂存快照及下游六包引用，接入及模块不含根资源的边界见docs/go-module.md。
+
 - 2026-12-07最新用户要求暂停新功能与桌面开发，先修bug并本地提交固定0.3.1小版本。当前只收敛显式源码行范围read默认6000字符截断、mixed开场高频单源占满、书稿图片引用兼容及会话压缩后预算提醒旧索引越界/覆盖；VERSION/SKILL同步0.3.1，独立暂存树快照回归，不混入未提交的CLI/Web/桌面功能。精读默认65536字符且正数max_chars优先；开场摘要被动交替来源，主动frequent排序及配置缓存namespace不改。修复和验证边界见docs/release-0.3.1.md；独立快照全仓Go test/vet/build及session race已通过，最终暂存源码字节一致。只做本地Git提交，不推送、不打标签、不调用付费绘图模型。恢复功能开发须等待用户新指令。
 
 - 2026-11-29用户授权只重测一张，图11.86/2379318b已在全新session-publications-20261129完成exit0/ok/submitted/api_contactedtrue；11.87未启动，两图旧session/session-1保持。沿用gpt-6.1-sol/Responses/LuaDraw3.7与原私有配置/输入，最新正式doclibb8c049a和配对配置。正常submit1次，重叠59.563857%/尺寸偏差9.959388%（原上轮67.957350%/5.961875%，不称绘图质量提升），accepted_as_isfalse/uncertainfalse/warnings[]。28tools含document_search7（search3/read3/frequent1），5回执实际带text_match双定位，显式源码read如L410–483↔PDF101、L517–562↔PDF102/103；初次综合query保留PDF主命中并反链源码，不声称每条都源码优先。一次compile失败修改后3次成功，一次API429按90s退避恢复。最终预览主线已看，PDF1页18vector/0bitmap；仅复制submitted.tex到隔离输入目录后正式CLI/LuaLaTeX无模型重编exit0。864个旧会话/vendor文件SHA前后不变（653vendor），模型测试及证据仅忽略runs/build/single-figure-test-20261129，未改配置/核心或推送。

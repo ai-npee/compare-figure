@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"compare-figure/distribution"
+	"github.com/ai-npee/compare-figure/go/distribution"
 )
 
 func TestManualCLIHelpAndValidation(t *testing.T) {

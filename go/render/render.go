@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"compare-figure/luadraw"
+	"github.com/ai-npee/compare-figure/go/luadraw"
 )
 
 func NormalizeMode(mode string) (string, error) {

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"compare-figure/documents"
+	"github.com/ai-npee/compare-figure/go/documents"
 )
 
 func navigationDocs(t *testing.T) (string, *Docs) {

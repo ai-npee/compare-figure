@@ -13,8 +13,8 @@ import (
 	"testing"
 	"time"
 
-	cf "compare-figure"
-	"compare-figure/render"
+	cf "github.com/ai-npee/compare-figure/go"
+	"github.com/ai-npee/compare-figure/go/render"
 )
 
 func writeTestPNG(t *testing.T, path string, w, h int, fill color.Color) {

@@ -1,7 +1,7 @@
 package comparefigure
 
 import (
-	"compare-figure/measurement"
+	"github.com/ai-npee/compare-figure/go/measurement"
 	"context"
 	"encoding/base64"
 	"encoding/json"

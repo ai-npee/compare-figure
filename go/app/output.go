@@ -1,7 +1,7 @@
 package app
 
 import (
-	cf "compare-figure"
+	cf "github.com/ai-npee/compare-figure/go"
 	"fmt"
 	"os"
 	"path/filepath"

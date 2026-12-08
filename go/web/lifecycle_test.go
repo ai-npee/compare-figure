@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"compare-figure/runner"
+	"github.com/ai-npee/compare-figure/go/runner"
 )
 
 // fakeRunner records runner options and lets tests block, fail or deliver

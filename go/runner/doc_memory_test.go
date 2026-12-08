@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"compare-figure/documents"
+	"github.com/ai-npee/compare-figure/go/documents"
 )
 
 func TestDocumentationMemoryBudgetsAndDisabled(t *testing.T) {

@@ -15,12 +15,12 @@ import (
 	"strings"
 	"time"
 
-	cf "compare-figure"
-	"compare-figure/distribution"
-	"compare-figure/drawing"
-	"compare-figure/measurement"
-	"compare-figure/render"
-	"compare-figure/runner"
+	cf "github.com/ai-npee/compare-figure/go"
+	"github.com/ai-npee/compare-figure/go/distribution"
+	"github.com/ai-npee/compare-figure/go/drawing"
+	"github.com/ai-npee/compare-figure/go/measurement"
+	"github.com/ai-npee/compare-figure/go/render"
+	"github.com/ai-npee/compare-figure/go/runner"
 )
 
 const agentStateName = ".compare-figure-agent.json"

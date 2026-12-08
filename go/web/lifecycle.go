@@ -13,8 +13,8 @@ import (
 	"sync"
 	"time"
 
-	"compare-figure/render"
-	"compare-figure/runner"
+	"github.com/ai-npee/compare-figure/go/render"
+	"github.com/ai-npee/compare-figure/go/runner"
 )
 
 // RunnerFunc is the drawing entry point. The default is runner.Run; tests

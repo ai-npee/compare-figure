@@ -2,7 +2,7 @@ package app
 
 import (
 	"bytes"
-	"compare-figure/distribution"
+	"github.com/ai-npee/compare-figure/go/distribution"
 	"context"
 	"encoding/json"
 	"os"

@@ -1,13 +1,13 @@
 package runner
 
 import (
-	cf "compare-figure"
-	"compare-figure/distribution"
-	"compare-figure/drawing"
-	"compare-figure/luadraw"
-	"compare-figure/measurement"
-	"compare-figure/render"
-	"compare-figure/session"
+	cf "github.com/ai-npee/compare-figure/go"
+	"github.com/ai-npee/compare-figure/go/distribution"
+	"github.com/ai-npee/compare-figure/go/drawing"
+	"github.com/ai-npee/compare-figure/go/luadraw"
+	"github.com/ai-npee/compare-figure/go/measurement"
+	"github.com/ai-npee/compare-figure/go/render"
+	"github.com/ai-npee/compare-figure/go/session"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"

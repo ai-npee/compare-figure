@@ -1,7 +1,7 @@
 package comparefigure
 
 import (
-	"compare-figure/measurement"
+	"github.com/ai-npee/compare-figure/go/measurement"
 	"fmt"
 	"image"
 	"image/draw"

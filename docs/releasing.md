@@ -8,6 +8,12 @@ CI is manual-only (`workflow_dispatch` from the Actions page). Ordinary branch p
 
 Tests that explicitly detect unavailable host tools may skip locally. CI installs the relevant toolchain so those integration tests can run where supported.
 
+## Publish the Go submodule
+
+The import/module path is `github.com/ai-npee/compare-figure/go`. Because its `go.mod` is in `go/`, publish module version `v0.3.1` with the annotated repository tag `go/v0.3.1`, then push the intended branch and that exact tag. Verify the tagged module from a separate consumer module, including its downstream `doc-library` replacement; see [Go module usage](go-module.md). Do not reuse or move a published module tag.
+
+The `go/v*` tags do not match the Skill release workflow's `v*` trigger. They publish Go module versions without creating a GitHub Skill Release. A root `v*` tag remains a separate, explicitly authorized release action.
+
 ## Publish a version
 
 1. Update the root `VERSION` file and keep the Skill metadata in the same commit aligned with that version.
