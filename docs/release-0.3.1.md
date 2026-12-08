@@ -16,7 +16,9 @@
 
 干净主分支工作区的 `go test ./... -count=1`、`go vet ./...` 与原生 CLI build 全部通过（runner 320.934s、app 139.704s、documents 58.174s、drawing 125.098s、session 6.135s、web 0.123s）。独立下游主模块保留 doc-library replace 后，六包导入编译、真实相同图片比较及含 @code{alignment} 尾部的 7000+ 字符指定行精读均通过；发布前该下游验证使用隔离 main 源码作为 compare-figure 的临时替换，公开标签下载后的验证另记实际结果，不将本地替换称为公开下载证明。日志位于忽略的 build/module-release-0.3.1/。接入方法与资源边界见 [Go 模块引用](go-module.md)。
 
-标签已从 GitHub Go module proxy 以 `v0.3.1` 下载，公开 ZIP 中 130 个 `go/` 文件与 `go/v0.3.1` 标签逐字节一致；代理清单给出的 module checksum 为 `h1:WDnktO3PBhX6TR8TWvTIcsDBFcEmCs4vXFJHxnRA0y4=`、go.mod checksum 为 `h1:EDCKeFktSLgNo5OANp4qSbYOguKsWg07vP6uQdGPcCM=`，并从 `sum.golang.org` transparency lookup 73094475 取得匹配记录。移除 compare-figure 本机 `replace` 后，独立 consumer 仍通过真实比较与长行读取回归。该代理到 doc-library 模块 ZIP 的本机缓存未完成 ziphash，因此 `go mod verify` 对那个既有依赖缓存项报错；这不影响 compare-figure 的公开 zip 下载 checksum 与 sumdb 记录，但本次不报告完整依赖树 `go mod verify` 通过。
+标签已通过公开 Go 模块镜像 goproxy.cn 以 `v0.3.1` 下载，公开 ZIP 中 130 个 `go/` 文件与 `go/v0.3.1` 标签逐字节一致；模块 checksum 为 `h1:WDnktO3PBhX6TR8TWvTIcsDBFcEmCs4vXFJHxnRA0y4=`、go.mod checksum 为 `h1:EDCKeFktSLgNo5OANp4qSbYOguKsWg07vP6uQdGPcCM=`，并经镜像取得 `sum.golang.org` lookup 73094475 的匹配记录。移除 compare-figure 本机 `replace` 后，独立 consumer 仍通过六包导入、真实比较与长行读取回归。额外执行的 `go mod verify` 对既有 `doc-library v0.0.0` 替换依赖报 `missing ziphash`；对应远程模块的 ziphash 文件实际存在，尚未定位该命令报错的原因。本次不报告完整依赖树 `go mod verify` 通过。
+
+## 验证边界
 
 从 Git 暂存树导出隔离源码快照，测试对象与提交内容一致；不会把未提交的新功能代码混入验证。回归使用本地 fixture、mock API 和真实宿主编译工具，不调用付费绘图模型，不改固定 vendor、私密配置或历史会话。
 

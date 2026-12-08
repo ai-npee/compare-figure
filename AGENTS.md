@@ -10,7 +10,7 @@ Python模块和测试仅放dev/python，使用conda base（本机/home/lingnc/mi
 
 ## 状态与范围
 
-- 2026-12-08用户追加授权将0.3.1变为可引用Go模块并按用户后续要求先将已提交开发分支快进合回main，在隔离main工作区提交迁移、推送main与子目录标签go/v0.3.1，覆盖12-07仅本地/不推送/不打标签限制；不创建根v0.3.1或Skill Release。go/go.mod module为github.com/ai-npee/compare-figure/go，所有内部import同步；JSON协议compare-figure/1不改。doc-library固定require/replace保留，下游主模块必须自己保留replace（不会继承依赖模块指令）。仅迁移已提交源码和接入文档，CLI/Web/桌面未完成功能继续暂停并隔离；验证独立暂存快照及下游六包引用，接入及模块不含根资源的边界见docs/go-module.md。
+- 2026-12-08用户追加授权将0.3.1变为可引用Go模块并按用户后续要求先将已提交开发分支快进合回main，在隔离main工作区提交迁移、推送main与子目录标签go/v0.3.1，覆盖12-07仅本地/不推送/不打标签限制；不创建根v0.3.1或Skill Release。go/go.mod module为github.com/ai-npee/compare-figure/go，所有内部import同步；JSON协议compare-figure/1不改。doc-library固定require/replace保留，下游主模块必须自己保留replace（不会继承依赖模块指令）。仅迁移已提交源码和接入文档，CLI/Web/桌面未完成功能继续暂停并隔离；验证独立暂存快照及下游六包引用，接入及模块不含根资源的边界见docs/go-module.md。发布已完成：main上模块迁移提交8e453ab，go/v0.3.1固定指向该提交；公开镜像下载130个模块文件与标签字节一致，移除本机模块replace的下游六包/比较/长行read通过，sum.golang.org lookup73094475有匹配记录。额外go mod verify对既有doc-library替换依赖报missing ziphash，未将完整依赖树校验标为通过，详见docs/release-0.3.1.md。
 
 - 2026-12-07最新用户要求暂停新功能与桌面开发，先修bug并本地提交固定0.3.1小版本。当前只收敛显式源码行范围read默认6000字符截断、mixed开场高频单源占满、书稿图片引用兼容及会话压缩后预算提醒旧索引越界/覆盖；VERSION/SKILL同步0.3.1，独立暂存树快照回归，不混入未提交的CLI/Web/桌面功能。精读默认65536字符且正数max_chars优先；开场摘要被动交替来源，主动frequent排序及配置缓存namespace不改。修复和验证边界见docs/release-0.3.1.md；独立快照全仓Go test/vet/build及session race已通过，最终暂存源码字节一致。只做本地Git提交，不推送、不打标签、不调用付费绘图模型。恢复功能开发须等待用户新指令。
 

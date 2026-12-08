@@ -4,6 +4,8 @@
 
 用户追加授权让 0.3.1 可被下游引用，并要求先合回原 main 分支再发布，覆盖前一日只做本地提交的限制。已在隔离 main 工作区快进合入此前已提交的开发分支，模块迁移仅在 main 提交，推送 main 和子模块标签。模块路径改为 github.com/ai-npee/compare-figure/go，内部 import 同步迁移；协议 compare-figure/1 保持。doc-library 的固定 require/replace 保留，下游主模块需自行声明相同 replace。版本使用子目录标签 go/v0.3.1，不触发仅匹配根 v* 的 Skill Release。迁移只对已提交源码做 import/module 变换，暂停的 CLI/Web/桌面功能不混入；接入与资源边界见 [Go 模块引用](go-module.md)。
 
+模块迁移提交 `8e453ab` 和子目录标签 `go/v0.3.1` 已推送。干净 main 全仓 Go test/vet/CLI build 通过；公开镜像下载的 130 个模块文件与标签逐字节一致，默认开启 sumdb 且 lookup 73094475 匹配。下游移除 compare-figure 本机 replace 后六包导入、真实比较和长行精读通过。额外 `go mod verify` 对既有 doc-library 替换依赖报 `missing ziphash`，未宣称完整依赖树 verify 通过；详细结果见 [0.3.1 修复记录](release-0.3.1.md)。
+
 ## 0.3.1 本地 bug 修复（2026-12-07）
 
 按最新要求暂停新功能开发，只固定源码行范围读取、mixed 开场高频、书稿图片兼容与会话压缩后预算提醒旧索引修复；未完成的 CLI/Web/桌面改动保留在工作区，不纳入本次提交。使用待提交 Git 树的独立源码快照做回归，避免未提交代码影响验收。详细根因、预算、缓存及验证边界见 [0.3.1 修复记录](release-0.3.1.md)。VERSION 与 SKILL metadata 同步 0.3.1，仅本地提交，不推送、不打标签、不调用付费模型。最终隔离快照全仓Go test/vet/CLI build和session race均通过（runner298.430s、documents58.158s、session race7.246s）；最终暂存源码与已测试快照逐字一致，日志仅build/bugfix-v0.3.1-20261207。
